@@ -92,7 +92,10 @@
     const order = kind => files.filter(f => f.used && f.kind === kind).sort((a, b) => rank(b) - rank(a));
     // เดือนที่กำหนดแหล่งหลักไว้: รายการของเดือนนั้นจากไฟล์อื่นไม่ใช้ (ไฟล์ export ใหม่ที่ลูกค้าคีย์ตามหลักแล้วแทนไฟล์รุ่นเก่า)
     const msrc = cfg.monthSource || {};
-    const isSrc = (f, m) => !msrc[m] || f.name.indexOf(msrc[m]) >= 0;
+    // ไฟล์ "All Report <เดือน> <ปี>" ให้ข้อมูลได้เฉพาะเดือนของมัน (เคยเจอชีตรายการขายที่ export เกินช่วงเดือน เช่น All Report Nov มีรายการ ก.ย.–ธ.ค.)
+    const MON = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
+    const fileMonth = f => { const x = String(f.file || f.name || '').match(/All Report\s+([A-Za-z]{3})[A-Za-z]*\s+(20\d{2})/i); return x && MON[x[1].toLowerCase()] ? x[2] + '-' + MON[x[1].toLowerCase()] : ''; };
+    const isSrc = (f, m) => { const fm = fileMonth(f); if (fm && m && fm !== m) return false; return !msrc[m] || f.name.indexOf(msrc[m]) >= 0; };
     const docMonth = {}; files.forEach(f => { if (f.used && (f.kind === 'sales' || f.kind === 'purchases')) f.lines.forEach(l => { if (l.doc && l.month && !docMonth[l.doc]) docMonth[l.doc] = l.month; }); });
     const lineMonth = l => l.month || docMonth[l.doc] || '';
     const take = (kind, keyOf, byDoc) => {
@@ -222,8 +225,8 @@
     const months = Object.keys(cnt).filter(Boolean).sort();
     const summary = {}, detailValue = {};
     live('salesSummary').forEach(f => Object.keys(f.byMonth).forEach(m => { if (!isSrc(f, m)) return; summary[m] = (summary[m] || 0) + f.byMonth[m]; }));
-    live('sales').forEach(f => { if (f.kept === f.lines.length) Object.keys(f.valueByMonth).forEach(m => { detailValue[m] = (detailValue[m] || 0) + f.valueByMonth[m]; }); });
-    live('returns').forEach(f => { if (f.kept === f.lines.length) Object.keys(f.valueByMonth).forEach(m => { detailValue[m] = (detailValue[m] || 0) - f.valueByMonth[m]; }); });
+    // ยอดรวม VAT จากรายการที่ใช้จริง (บรรทัดแรกของแต่ละเอกสาร) ใช้เทียบกับชีตยอดขาย
+    saleLines.forEach(l => { if (l.first && l.month) detailValue[l.month] = (detailValue[l.month] || 0) + (l.kind === 'return' ? -1 : 1) * (+l.value || 0); });
     const noCostOut = {}; Object.keys(noCost).forEach(m => { noCostOut[m] = [...noCost[m]]; });
     const wh = {}; live('cjWarehouse').forEach(f => f.lines.forEach(l => { (wh[l.month] || (wh[l.month] = {}))[l.wh] = l.sales; }));
     const truck = {}; live('truckRates').forEach(f => f.lines.forEach(l => { if (l.perBag) (truck[l.wh] || (truck[l.wh] = {}))[l.type] = l; }));
