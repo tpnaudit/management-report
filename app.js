@@ -524,7 +524,7 @@
   }
   function lockScreen(msg) {
     document.body.classList.add('locked');
-    view.innerHTML = `<form class="lock" id="lock"><div class="lt">ใส่รหัสเพื่อเปิดรายงาน</div><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="รหัส" autofocus><button class="btn" type="submit">เปิดรายงาน</button><div class="msg">${msg || ''}</div></form>`;
+    view.innerHTML = `<form class="lock" id="lock"><div class="lt">ใส่รหัสเพื่อเปิดรายงาน</div><input id="pin" type="password" autocapitalize="off" spellcheck="false" autocomplete="off" aria-label="รหัส" autofocus><button class="btn" type="submit">เปิดรายงาน</button><div class="msg">${msg || ''}</div></form>`;
   }
   async function unlock(pin, silent) {
     let d;
