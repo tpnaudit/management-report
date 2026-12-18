@@ -288,6 +288,87 @@
       </tbody></table></div></div>`;
   }
 
+  /* ---------- ถ้าไม่มี CJ ---------- */
+  const nc = { save: 0, grow: 0 };
+  const plWord = v => v < 0 ? 'ขาดทุน' : 'กำไร';
+  function ncOut() {
+    const x = E.noCJ(model, cfg, month, null, nc), all = model.months.map(m => E.noCJ(model, cfg, m, null, nc)), touched = nc.save > 0 || nc.grow;
+    const S = f => all.reduce((s, r) => s + f(r), 0), lossy = all.filter(r => r.base.op < 0).length, noFile = r => { const h = model.has(r.month); return !h.expenses || (!h.orderExp && !h.fill); };
+    const td = v => `<td class="r${cls(v)}">${f0(v)}</td>`;
+    const row = (l, k, c) => `<tr${c ? ' class="' + c + '"' : ''}><td>${l}</td>${td(x.now[k])}<td class="r">${f0(x.base[k] - x.now[k])}</td>${td(x.base[k])}</tr>`;
+    const act = [];
+    if (!x.cj.revenue) act.push('เดือนนี้ไม่มียอดขาย CJ ผลจึงแทบไม่เปลี่ยน ให้เลือกเดือนอื่น');
+    else if (x.cj.contrib > 0) {
+      act.push(`<b>ยังไม่ควรเลิกขาย CJ ทันที</b> เดือนนี้ CJ เหลือเงินหลังค่าใช้จ่ายตรง ${f0(x.cj.contrib)} บาท ช่วยจ่ายค่าใช้จ่ายส่วนกลาง ถ้าเลิก เงินก้อนนี้หายไปทั้งหมด`);
+      act.push(x.sameMore == null ? 'ช่องทางอื่นขายแล้วยังไม่เหลือเงินไปจ่ายค่าใช้จ่ายประจำ <b>ต้องแก้ราคา ค่าโฆษณา หรือค่าส่งของช่องทางอื่นก่อน</b>' : `ถ้าจะเลิก ให้ช่องทางอื่นขายเพิ่มได้ <b>${f0(x.sameMore)} บาทต่อเดือน</b>${x.revN > 0 ? ` (เพิ่ม ${pc(x.sameMore / x.revN)})` : ''} ก่อน จึงจะได้กำไรเท่าเดิม`);
+    } else {
+      act.push(`<b>CJ ขาดทุนตั้งแต่ก่อนปันส่วนกลาง ${f0(-x.cj.contrib)} บาท</b> ถ้าไม่มี CJ ผลของเดือนนี้จะดีขึ้นเท่านี้`);
+      if (x.cj.qty > 0) act.push(`ถ้าจะขายต่อ ต้องได้เพิ่มเฉลี่ยอย่างน้อย <b>${f2(-x.cj.contrib / x.cj.qty)} บาทต่อชิ้น</b> จากการขึ้นราคา ลดค่าโปร หรือลดค่าขนส่ง ดูหน้า "ตั้งราคา CJ"`);
+    }
+    if (x.cj.revenue) act.push(`ค่าใช้จ่ายส่วนกลางที่ CJ รับไปตอนนี้ ${f0(x.cj.alloc)} บาท จะตกไปอยู่กับช่องทางอื่น ให้ดูว่ารายการไหน<b>ลดได้จริงเมื่อไม่มี CJ</b> เช่น พื้นที่โกดัง คนยกของ น้ำมัน แล้วกรอกในช่องด้านบน`);
+    const worse = all.filter(r => r.diff < 0).length; if (all.length > 1) act.push(`อย่าตัดสินจากเดือนเดียว ใน ${all.length} เดือน มี ${worse} เดือนที่ตัด CJ แล้วกำไรลดลง และ ${all.filter(r => r.diff > 0).length} เดือนที่กำไรดีขึ้น`);
+    return `
+    ${lead(x.base.op < 0 ? 'warn' : 'ok', `${mLabel(month)}: ถ้าไม่มี CJ จะ${plWord(x.base.op)} ${f0(Math.abs(x.base.op))} บาท`, `ตอนนี้มี CJ ${plWord(x.now.op)} <b class="${x.now.op < 0 ? 'neg' : ''}">${f0(Math.abs(x.now.op))} บาท</b> ผลต่าง <b class="${x.diff < 0 ? 'neg' : ''}">${x.diff > 0 ? '+' : ''}${f0(x.diff)} บาท</b>${touched ? ` · ถ้าทำได้ตามที่กรอก จะ${plWord(x.plan.op)} <b class="${x.plan.op < 0 ? 'neg' : ''}">${f0(Math.abs(x.plan.op))} บาท</b>` : ''} · คิดแบบ ${modeName(cfg.promo.mode)}`)}
+    <div class="kpis">
+      ${kpi('กำไรตอนนี้ (มี CJ)', 'op', f0(x.now.op), pc(x.now.revenue ? x.now.op / x.now.revenue : 0) + ' ของรายได้', { bad: x.now.op < 0 })}
+      ${kpi('กำไรถ้าไม่มี CJ', 'ncOp', f0(x.base.op), pc(x.base.revenue ? x.base.op / x.base.revenue : 0) + ' ของรายได้', { bad: x.base.op < 0 })}
+      ${kpi('ช่องทางอื่นต้องขายเพิ่ม ให้ไม่ขาดทุน', 'ncNeed', x.beMore == null ? 'ทำไม่ได้' : f0(x.beMore), x.beMore == null ? 'ขายแล้วไม่เหลือเงินจ่ายค่าใช้จ่ายประจำ' : x.beMore === 0 ? 'ไม่ต้องขายเพิ่ม' : 'บาทต่อเดือน จากที่ขายได้ ' + f0(x.revN), { bad: x.beMore == null || x.beMore > 0 })}
+      ${kpi('ต้องขายเพิ่ม ให้กำไรเท่าเดิม', 'ncNeed', x.sameMore == null ? 'ทำไม่ได้' : f0(x.sameMore), x.sameMore == null ? '' : 'บาทต่อเดือน', { bad: x.sameMore == null })}
+    </div>
+    <div class="grid g2">
+      <div class="card">${H('เทียบมี CJ กับไม่มี CJ', 'ncTable', mLabel(month) + ' · บาท · ยังไม่รวมตัวเลขที่กรอก')}
+        <div class="tw"><table><thead><tr><th>รายการ</th><th class="r">มี CJ (ตอนนี้)</th><th class="r">เปลี่ยนไป</th><th class="r">ไม่มี CJ</th></tr></thead><tbody>
+        ${row('รายได้สุทธิ', 'revenue')}${row('ต้นทุนขาย', 'cogs')}${row('กำไรขั้นต้น', 'gp', 'hl')}${row('ค่าใช้จ่ายตรงของช่องทาง', 'direct')}${row('ค่าใช้จ่ายส่วนกลาง', 'shared')}${row('กำไรจากการดำเนินงาน', 'op', 'tot')}
+        </tbody></table></div></div>
+      <div class="card">${H('ควรสั่งการอะไรต่อ', 'ncAct', 'สรุปจากตัวเลขเดือนนี้ ใช้ประกอบการตัดสินใจ')}<ol class="acts">${act.map(t => `<li>${t}</li>`).join('')}</ol></div>
+    </div>
+    <div class="card">${H('ถ้าไม่มี CJ รายเดือน', 'ncMonths', `${lossy ? `ถ้าไม่มี CJ จะขาดทุน ${lossy} จาก ${all.length} เดือน` : 'ถ้าไม่มี CJ ยังมีกำไรทุกเดือน'}${touched ? ' · คอลัมน์ "ตามที่กรอก" ใช้ตัวเลขเดียวกันทุกเดือน' : ''}`)}
+      <div class="tw"><table><thead><tr><th>เดือน</th><th class="r">รายได้รวม</th><th class="r">สัดส่วน CJ</th><th class="r">กำไร มี CJ</th><th class="r">กำไร ไม่มี CJ</th><th class="r">ผลต่าง</th>${touched ? '<th class="r">ไม่มี CJ ตามที่กรอก</th>' : ''}<th class="r">ต้องขายเพิ่ม ให้ไม่ขาดทุน</th></tr></thead><tbody>
+      ${all.map(r => `<tr${r.month === month ? ' class="hl"' : ''}><td>${mLabel(r.month)}${noFile(r) ? ' <sup class="neg">*</sup>' : ''}</td><td class="r">${f0(r.now.revenue)}</td><td class="r">${pc(r.cj.share)}</td>${td(r.now.op)}${td(r.base.op)}${td(r.diff)}${touched ? td(r.plan.op) : ''}<td class="r">${r.beMore == null ? 'ทำไม่ได้' : f0(r.beMore)}</td></tr>`).join('')}
+      <tr class="tot"><td>รวม ${all.length} เดือน</td><td class="r">${f0(S(r => r.now.revenue))}</td><td class="r">${pc(S(r => r.now.revenue) ? S(r => r.cj.revenue) / S(r => r.now.revenue) : 0)}</td>${td(S(r => r.now.op))}${td(S(r => r.base.op))}${td(S(r => r.diff))}${touched ? td(S(r => r.plan.op)) : ''}<td></td></tr>
+      </tbody></table></div>${all.some(noFile) ? '<p class="warnline"><b>*</b> เดือนนี้ไม่มีไฟล์รายจ่ายอื่นหรือไฟล์ค่าขนส่งรายบิล กำไรจึงสูงกว่าความจริง</p>' : ''}</div>`;
+  }
+  function vNoCJ() {
+    return `<div class="card">${H('ลองกรอก: ถ้าไม่มี CJ แล้วปรับอะไรได้บ้าง', 'ncInputs', 'ใส่ 0 ทั้งสองช่อง = ตัด CJ ออกเฉย ๆ ไม่ปรับอะไรเลย')}
+      <div class="form"><label>ลดค่าใช้จ่ายส่วนกลางได้ (บาทต่อเดือน)<input type="number" min="0" step="any" data-nc="save" value="${nc.save}"></label><label>ช่องทางอื่นขายเพิ่มขึ้น (%)<input type="number" step="any" data-nc="grow" value="${nc.grow}"></label></div></div>
+      <div id="ncOut">${ncOut()}</div>`;
+  }
+
+  /* ---------- เทียบค่าใช้จ่ายรายเดือน ---------- */
+  let xView = 'grp', xCh = ''; const xOpen = new Set();
+  const FLAG = { miss: ['warn', 'น่าจะขาด'], ask: ['warn', 'ควรถาม'], low: ['warn', 'ต่ำผิดปกติ'], high: ['', 'สูงผิดปกติ'], 'new': ['', 'รายการใหม่'] };
+  const flagTag = r => r.flag ? `<span class="tag ${FLAG[r.flag][0]}" title="${esc(r.why)}">${FLAG[r.flag][1]}</span>` : '';
+  function vExp() {
+    const X = E.expenseMatrix(model, cfg, month), ms = X.months, ok = X.hasFile(month), chs = [...new Set(X.rows.map(r => r.channel))].sort();
+    if (xCh && !chs.includes(xCh)) xCh = '';
+    const inC = r => !xCh || r.channel === xCh, bad = X.check.filter(inC), miss = bad.filter(r => r.flag === 'miss'), isBad = new Set(bad);
+    const keep = r => inC(r) && (xView !== 'check' || isBad.has(r)), shown = X.rows.filter(keep);
+    const at = (a, m) => a.reduce((s, r) => s + (r.m[m] ? r.m[m].amt : 0), 0), dash = '<span class="muted">-</span>', nw = m => m === month ? ' now' : '';
+    const cells = a => ms.map(m => { const v = at(a, m); return `<td class="r${nw(m)}">${v ? f0(v) : dash}</td>`; }).join('');
+    const cell = (r, m) => { const c = r.m[m]; if (!c) { const gap = m === month && isBad.has(r); return `<td class="r${nw(m)}${gap ? ' gap' : ''}">${gap ? 'ไม่มี' : dash}</td>`; } return `<td class="r${nw(m)}" title="${esc(c.names.join('\n'))}">${f0(c.amt)}${c.n > 1 ? `<div class="muted sm">${c.n} รายการ</div>` : ''}</td>`; };
+    const item = r => `<tr><td class="ind2">${esc(r.name)}<div class="muted sm">${esc(r.channel)}</div></td>${ms.map(m => cell(r, m)).join('')}<td>${flagTag(r)}</td></tr>`;
+    const subRow = s => { const q = s.rows.filter(keep); if (!q.length) return ''; const k = q.filter(r => isBad.has(r)).length;
+      return `<tr class="subh"><td class="ind">${esc(s.sub)}</td>${cells(q)}<td>${xView === 'sub' && k ? `<span class="tag warn">ต้องตรวจ ${k}</span>` : ''}</td></tr>${xView === 'sub' ? '' : q.map(item).join('')}`; };
+    const oddTx = t => t.odd.map(o => `${o.w} ${mShort(o.m)}`).join(', ');
+    const topicRow = t => { const q = t.rows.filter(inC); if (!q.length) return ''; const k = t.big + '|' + t.topic, op = xOpen.has(k);
+      return `<tr class="subh"><td class="ind"><button class="xo" data-xo="${esc(k)}" aria-expanded="${op}">${op ? '−' : '+'} ${esc(t.topic)}</button></td>${cells(q)}<td>${xCh ? '' : t.look ? `<span class="tag warn">${t.st}</span>` : `<span class="muted">${t.st}</span>`}</td><td class="sm">${xCh ? '' : oddTx(t)}</td></tr>${op ? q.map(r => item(r).replace(/<\/tr>$/, `<td class="sm muted">${esc(r.note)}</td></tr>`)).join('') : ''}`; };
+    const GS = E.expenseGroups(X, month), grpBody = xView !== 'grp' ? '' : GS.map(g => { const rs = g.topics.flatMap(t => t.rows).filter(inC), k = g.topics.filter(t => t.look).length; return rs.length ? `<tr class="grp"><td>${esc(g.big)}</td>${cells(rs)}<td>${!xCh && k ? `ต้องดู ${k} เรื่อง` : ''}</td><td></td></tr>${g.topics.map(topicRow).join('')}` : ''; }).join('');
+    const body = xView === 'grp' ? grpBody : X.groups.map(g => { const rs = g.rows.filter(keep); return rs.length ? `<tr class="grp"><td>${esc(g.main)}</td>${cells(rs)}<td></td></tr>${g.subs.map(subRow).join('')}` : ''; }).join('');
+    const B = (k, l) => `<button data-xv="${k}" aria-pressed="${xView === k}">${l}</button>`, vs = X.prior.map(mLabel).join(', ');
+    return `
+    ${!ok ? lead('warn', `${mLabel(month)}: ยังไม่มีไฟล์รายจ่ายอื่น`, 'จึงยังตรวจไม่ได้ว่าคีย์ครบหรือไม่') : X.prior.length < 2 ? lead('info', `${mLabel(month)}: ยังเทียบไม่ได้เต็มที่`, 'ต้องมีข้อมูลค่าใช้จ่ายก่อนหน้าอย่างน้อย 2 เดือน') : lead(bad.length ? 'warn' : 'ok', `${mLabel(month)}: ${bad.length ? `มี ${bad.length} รายการที่ต้องตรวจว่าคีย์ครบไหม` : 'ไม่พบรายการประจำที่หายไป'}`, `${bad.length ? `น่าจะขาด <b>${miss.length} รายการ</b> และควรถามหรือดูยอดอีก ${bad.length - miss.length} รายการ · ` : ''}เทียบกับ ${vs}`)}
+    ${ok && bad.length ? `<div class="card">${H('รายการที่ต้องตรวจ', 'xCheck', 'เรียงจากน่าจะขาดก่อน · ยอดไม่รวม VAT')}
+      <div class="tw"><table><thead><tr><th>รายการ</th><th>ช่องทาง</th><th>สถานะ</th><th>เหตุผล</th><th class="r">ล่าสุดที่มี</th><th class="r">ยอดครั้งล่าสุด</th><th class="r">เดือนนี้</th></tr></thead><tbody>
+      ${bad.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.channel)}</td><td>${flagTag(r)}</td><td>${esc(r.why)}</td><td class="r">${mLabel(r.lastMonth)}</td><td class="r">${r.last ? f0(r.last.amt) : ''}</td><td class="r${r.m[month] ? '' : ' neg'}">${r.m[month] ? f0(r.m[month].amt) : 'ไม่มี'}</td></tr>`).join('')}
+      </tbody></table></div><p class="sub" style="margin:10px 0 0">ระบบเทียบจากชื่อรายการ ถ้าเดือนนี้ใช้ชื่อต่างจากเดิมอาจขึ้นว่าขาดทั้งที่คีย์แล้ว และบิลใหม่ที่ไม่เคยมีมาก่อนระบบจะไม่รู้</p></div>` : ''}
+    <div class="card">${H('ตารางเทียบค่าใช้จ่ายรายเดือน', 'xTable', 'บาท · ไม่รวม VAT · ยอดตามที่คีย์จริง รวมภาษีและสินทรัพย์ที่ไม่นับในกำไรขาดทุน')}
+      <div class="row" style="margin-bottom:12px"><div class="seg dark" role="group" aria-label="มุมมอง">${B('grp', 'จัดกลุ่ม')}${B('item', 'ทุกรายการ')}${B('sub', 'สรุปตามหมวด')}${B('check', 'เฉพาะที่ต้องตรวจ')}</div><label class="muted">ช่องทาง <select id="xCh" style="margin-left:6px"><option value="">ทั้งหมด</option>${chs.map(c => `<option${c === xCh ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label></div>
+      <div class="tw xt"><table class="exp"><thead><tr><th>กลุ่ม / หมวด / รายการ</th>${ms.map(m => `<th class="r">${mLabel(m)}${X.hasFile(m) ? '' : ' *'}</th>`).join('')}<th>สถานะ ${mShort(month)}</th>${xView === 'grp' ? '<th>ตรวจสอบรายการผิดปกติ</th>' : ''}</tr></thead><tbody>
+      ${body || `<tr><td colspan="${ms.length + 3}" class="muted">ไม่มีรายการ</td></tr>`}
+      <tr class="tot"><td>รวม${xView === 'check' ? 'ที่แสดง' : ''}</td>${cells(shown)}<td></td>${xView === 'grp' ? '<td></td>' : ''}</tr></tbody></table></div>
+      ${ms.some(m => !X.hasFile(m)) ? '<p class="warnline"><b>*</b> เดือนที่ไม่มีไฟล์รายจ่ายอื่น ไม่นำมาใช้เทียบ</p>' : ''}</div>`;
+  }
+
   /* ---------- ช่องทางอื่น ---------- */
   function vCh() {
     const C = E.channelTrend(model, cfg), ms = C.months, pm = prevOf(month);
@@ -543,7 +624,7 @@
   view.addEventListener('submit', e => { if (e.target.id !== 'lock') return; e.preventDefault(); const p = $('#pin').value.trim(); if (!p) return; view.querySelector('.msg').textContent = 'กำลังตรวจรหัส…'; unlock(p, false); });
 
   /* ---------- วาดและผูกเหตุการณ์ ---------- */
-  const VIEWS = { trend: vTrend, overview: vOverview, cj: vCJ, promo: vPromo, price: vPrice, be: vBE, ch: vCh, cash: vCash, sku: vSku, import: vImport };
+  const VIEWS = { trend: vTrend, overview: vOverview, cj: vCJ, promo: vPromo, price: vPrice, be: vBE, nocj: vNoCJ, exp: vExp, ch: vCh, cash: vCash, sku: vSku, import: vImport };
   function render() {
     hideTip();
     document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
@@ -593,6 +674,8 @@
   view.addEventListener('click', e => {
     const t = e.target.closest('button') || e.target;
     if (t.dataset.scope) { cjScope = t.dataset.scope; render(); }
+    else if (t.dataset.xv) { xView = t.dataset.xv; render(); }
+    else if (t.dataset.xo) { const k = t.dataset.xo; if (xOpen.has(k)) xOpen.delete(k); else xOpen.add(k); render(); }
     else if (t.id === 'btnSample') loadSample();
     else if (t.id === 'btnClear') { files = []; rebuild(); }
     else if (t.id === 'btnEnc') { const p = prompt('ตั้งรหัสสำหรับเปิดรายงานบนเว็บ'); if (p) makeEnc(p.trim()).then(txt => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/javascript' })); a.download = 'data.enc.js'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }); }
@@ -614,6 +697,7 @@
     const t = e.target;
     if (t.id === 'pick') addFiles([...t.files]);
     else if (t.id === 'skuCh') { skuCh = t.value; render(); }
+    else if (t.id === 'xCh') { xCh = t.value; render(); }
     else if (t.dataset.map) { const v = t.value.trim(); if (v) cfg[t.dataset.map][t.dataset.k] = v; else delete cfg[t.dataset.map][t.dataset.k]; rebuild(); }
     else if (t.dataset.fc) { if (t.value === '') delete cfg.fc[t.dataset.fc]; else cfg.fc[t.dataset.fc] = +t.value || 0; saveCfg(); render(); }
     else if (t.dataset.list) { cfg[t.dataset.list] = t.value.split(',').map(x => x.trim()).filter(Boolean); rebuild(); }
@@ -625,6 +709,7 @@
     }
   });
   view.addEventListener('input', e => {
+    const z = e.target.dataset.nc; if (z) { nc[z] = +e.target.value || 0; $('#ncOut').innerHTML = ncOut(); return; }
     const q = e.target.dataset.pr; if (q) { pr[q] = +e.target.value || 0; $('#prOut').innerHTML = prOut(); return; }
     const k = e.target.dataset.sim; if (!k) return;
     sim[k] = +e.target.value || 0; $('#simOut').innerHTML = simOut();

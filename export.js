@@ -258,6 +258,59 @@
     if (cfg.adjustments.length || cfg.promoRounds.length) tbl('รายการที่กรอกเอง', ['รายการ', 'จำนวนเงิน'], cfg.promoRounds.map(a => [`${a.month} บิลค่าโปร: ${a.label}`, +a.amount]).concat(cfg.adjustments.map(a => [`${a.month} ${a.channel}: ${a.label} (${a.reason})`, +a.amount])));
     wm.getColumn(1).width = 46; wm.getColumn(2).width = 34; wm.getColumn(3).width = 26; wm.getColumn(4).width = 14; wm.getColumn(5).width = 16;
 
+    /* ---------- ถ้าไม่มี CJ ---------- */
+    const wn = wb.addWorksheet('ถ้าไม่มี CJ', { views: [{ state: 'frozen', xSplit: 1, ySplit: 7 }] });
+    title(wn, 'กำไรขาดทุนถ้าไม่มี CJ', `ตัดยอดขาย ต้นทุน และค่าใช้จ่ายตรงของ CJ ออก ค่าใช้จ่ายส่วนกลางคงเดิม · ทุกตัวเลขเป็นสูตร · วิธีคิดค่าโปรตาม "${SUMSHEET}"!B3 · ช่องสีเหลืองแก้ได้`);
+    { const input = (r, label, v, fmt) => { wn.getCell(r, 1).value = label; const c = wn.getCell(r, 2); c.value = v; c.numFmt = fmt; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF2CC' } }; c.font = { bold: true, color: { argb: 'FF0000FF' } }; };
+      input(4, 'สมมติฐาน: ลดค่าใช้จ่ายส่วนกลางได้ (บาทต่อเดือน)', 0, NUM); input(5, 'สมมติฐาน: ช่องทางอื่นขายเพิ่มขึ้น (%)', 0, '0%');
+      const h = wn.getRow(7); h.getCell(1).value = 'รายการ'; months.forEach((m, i) => { h.getCell(2 + i).value = mLabel(m); }); h.getCell(2 + M).value = 'รวม'; head(h, 1, 2 + M);
+      const Z = months.map(m => E.noCJ(model, cfg, m)), q = (c, k) => `'${SUMSHEET}'!${c}${rowOf[k]}`, mr = c => `'${SUMSHEET}'!${c}$4`;
+      const L = [
+        ['รายได้ของช่องทางอื่น', c => `${q(c, 'rev')}-${q(c, 'cjrev')}`, z => z.base.revenue],
+        ['ต้นทุนขาย', c => `${q(c, 'cogs')}-${q(c, 'cjcogs')}`, z => z.base.cogs],
+        ['กำไรขั้นต้น', c => `${c}8-${c}9`, z => z.base.gp, 'tot'],
+        ['ค่าใช้จ่ายตรงของช่องทางอื่น', c => `${q(c, 'var')}+${q(c, 'fix')}-(${xF(mr(c), `,${xR('C')},"<>ไม่นับ",${xR('B')},"CJ"`)})-${c}12`, z => z.base.direct],
+        ['ค่าใช้จ่ายส่วนกลาง (ยังอยู่ครบ)', c => xF(mr(c), `,${xR('C')},"<>ไม่นับ",${xR('B')},"${E.SHARED}"`), z => z.base.shared],
+        ['กำไร (ขาดทุน) ถ้าไม่มี CJ', c => `${c}10-${c}11-${c}12`, z => z.base.op, 'tot'],
+        ['กำไร (ขาดทุน) ตอนนี้ มี CJ', c => q(c, 'op'), z => z.now.op],
+        ['ผลต่าง (ติดลบ = เลิก CJ แล้วแย่ลง)', c => `${c}13-${c}14`, z => z.diff, 'tot'],
+        null,
+        ['ช่องทางอื่นขาย 100 บาท เหลือจ่ายค่าใช้จ่ายประจำ', c => `IF(${c}8=0,0,(${c}10-(${q(c, 'var')}-(${xF(mr(c), `,${xR('C')},"ผันแปร",${xR('B')},"CJ"`)})))/${c}8*100)`, z => z.rate * 100, '', NUM2],
+        ['ค่าใช้จ่ายประจำที่เหลือ หลังลดตามสมมติฐาน', c => `${q(c, 'fix')}-(${xF(mr(c), `,${xR('C')},"คงที่",${xR('B')},"CJ"`)})-$B$4`, null],
+        ['ช่องทางอื่นต้องขายเพิ่ม ให้ไม่ขาดทุน', c => `IF(${c}17<=0,"ทำไม่ได้",MAX(0,${c}18/(${c}17/100)-${c}8))`, z => z.beMore == null ? 'ทำไม่ได้' : z.beMore],
+        ['ช่องทางอื่นต้องขายเพิ่ม ให้กำไรเท่าเดิม', c => `IF(${c}17<=0,"ทำไม่ได้",MAX(0,(${c}18+${c}14)/(${c}17/100)-${c}8))`, z => z.sameMore == null ? 'ทำไม่ได้' : z.sameMore],
+        null,
+        ['กำไร (ขาดทุน) ไม่มี CJ ตามสมมติฐาน', c => `${c}13+$B$4+${c}8*$B$5*${c}17/100`, z => z.plan.op, 'tot']];
+      L.forEach((d, k) => { if (!d) return; const r = 8 + k, row = wn.getRow(r); row.getCell(1).value = d[0];
+        months.forEach((m, i) => { const cell = row.getCell(2 + i); cell.value = { formula: d[1](col(2 + i)), result: d[2] ? d[2](Z[i]) : undefined }; cell.numFmt = d[4] || NUM; });
+        if (k <= 7 || k === 14) { const t = row.getCell(2 + M); t.value = { formula: `SUM(B${r}:${col(1 + M)}${r})` }; t.numFmt = NUM; }
+        if (d[3] === 'tot') total(row, 1, 2 + M); }); }
+    wn.getColumn(1).width = 50; for (let i = 0; i <= M; i++) wn.getColumn(2 + i).width = 16;
+
+    /* ---------- เทียบค่าใช้จ่าย: สรุปกลุ่ม + รายรายการ ---------- */
+    const wg = wb.addWorksheet('สรุปกลุ่มค่าใช้จ่าย', { views: [{ state: 'frozen', xSplit: 2, ySplit: 4 }] });
+    const wi = wb.addWorksheet('เทียบค่าใช้จ่าย', { views: [{ state: 'frozen', xSplit: 4, ySplit: 4 }] });
+    { const last = months[M - 1], Q = E.expenseMatrix(model, cfg, last), GP = E.expenseGroups(Q, last), FL = { miss: 'น่าจะขาด', ask: 'ควรถาม', low: 'ต่ำผิดปกติ', high: 'สูงผิดปกติ', 'new': 'รายการใหม่' };
+      title(wi, 'เทียบค่าใช้จ่ายรายเดือน รายรายการ', `ยอดตามที่คีย์จริง ไม่รวม VAT รวมภาษีและสินทรัพย์ · สถานะตรวจของเดือน ${mLabel(last)}`);
+      const h = wi.getRow(4); ['กลุ่ม', 'หมวด', 'รายการ', 'ช่องทาง'].concat(months.map(mLabel), ['สถานะ', 'เหตุผล', 'กลุ่มใหญ่', 'เรื่อง', 'ตรวจสอบรายการผิดปกติ']).forEach((v, i) => { h.getCell(1 + i).value = v; }); head(h, 1, 9 + M);
+      let q = 5; Q.groups.forEach(gp => gp.subs.forEach(s => s.rows.forEach(r => { const row = wi.getRow(q++); [r.main, r.sub, r.name, r.channel].forEach((v, i) => { row.getCell(1 + i).value = v; });
+        months.forEach((m, i) => { const c = row.getCell(5 + i); if (r.m[m]) c.value = r.m[m].amt; c.numFmt = NUM; }); row.getCell(5 + M).value = FL[r.flag] || ''; row.getCell(6 + M).value = r.why; row.getCell(7 + M).value = r.big; row.getCell(8 + M).value = r.topic; row.getCell(9 + M).value = r.note;
+        if (['miss', 'ask', 'low'].includes(r.flag)) row.getCell(5 + M).font = { bold: true, color: { argb: 'FFB4501B' } }; })));
+      const row = wi.getRow(q); row.getCell(1).value = 'รวม'; months.forEach((m, i) => { const c = col(5 + i); row.getCell(5 + i).value = { formula: `SUM(${c}5:${c}${q - 1})`, result: Q.total(m) }; row.getCell(5 + i).numFmt = NUM; }); total(row, 1, 9 + M);
+      wi.autoFilter = { from: { row: 4, column: 1 }, to: { row: q - 1, column: 9 + M } };
+      [28, 32, 46, 16].concat(months.map(() => 14), [14, 44, 26, 36, 48]).forEach((w, i) => { wi.getColumn(1 + i).width = w; });
+      title(wg, 'เทียบค่าใช้จ่ายรายเดือน แบบจัดกลุ่ม', `รวมรายการที่คีย์คนละชื่อแต่เป็นเรื่องเดียวกัน · ยอดเป็นสูตรจาก Tab "เทียบค่าใช้จ่าย" · สถานะของเดือน ${mLabel(last)}`);
+      const gh = wg.getRow(4); ['กลุ่มใหญ่', 'เรื่อง'].concat(months.map(mLabel), ['ค่าปกติต่อเดือน', 'สถานะ', 'ตรวจสอบรายการผิดปกติ (ทุกเดือน)']).forEach((v, i) => { gh.getCell(1 + i).value = v; }); head(gh, 1, 5 + M);
+      const rg = c => `'เทียบค่าใช้จ่าย'!$${c}$5:$${c}$${q - 1}`, tRows = []; let z = 5;
+      GP.forEach(gp => { const gr = z++, r0 = z; gp.topics.forEach(t => { const w = wg.getRow(z); w.getCell(1).value = t.big; w.getCell(2).value = t.topic;
+          months.forEach((m, i) => { const c = w.getCell(3 + i); c.value = { formula: `SUMIFS(${rg(col(5 + i))},${rg(col(7 + M))},$A${z},${rg(col(8 + M))},$B${z})`, result: t.m[m] || 0 }; c.numFmt = NUM; });
+          w.getCell(3 + M).value = t.norm; w.getCell(3 + M).numFmt = NUM; w.getCell(4 + M).value = t.st; if (t.look) w.getCell(4 + M).font = { bold: true, color: { argb: 'FFB4501B' } };
+          w.getCell(5 + M).value = t.odd.map(o => `${o.w} ${mLabel(o.m)}`).join(', '); z++; });
+        const w = wg.getRow(gr); w.getCell(1).value = gp.big; months.forEach((m, i) => { const c = col(3 + i); w.getCell(3 + i).value = { formula: `SUM(${c}${r0}:${c}${z - 1})`, result: gp.topics.reduce((s, t) => s + (t.m[m] || 0), 0) }; w.getCell(3 + i).numFmt = NUM; });
+        sect(w, 5 + M); tRows.push(gr); });
+      const gt = wg.getRow(z); gt.getCell(1).value = 'รวม'; months.forEach((m, i) => { const c = col(3 + i); gt.getCell(3 + i).value = { formula: tRows.map(x => c + x).join('+') || '0', result: Q.total(m) }; gt.getCell(3 + i).numFmt = NUM; }); total(gt, 1, 5 + M);
+      [26, 40].concat(months.map(() => 14), [15, 14, 50]).forEach((w, i) => { wg.getColumn(1 + i).width = w; }); }
+
     /* ---------- ไฟล์ที่นำเข้า ---------- */
     const wf = wb.addWorksheet('ไฟล์ที่นำเข้า', { views: [{ state: 'frozen', ySplit: 1 }] });
     wf.columns = [{ header: 'ไฟล์ / ชีต', width: 70 }, { header: 'ระบบอ่านเป็น', width: 34 }, { header: 'สถานะ', width: 14 }, { header: 'รายละเอียด', width: 70 }];
@@ -265,7 +318,7 @@
     head(wf.getRow(1), 1, 4);
 
     wb.eachSheet(style);
-    [ws, wc, we, wk, wr, wm].forEach(w => { w.getCell('A1').font = { bold: true, size: 14, color: { argb: TEAL }, name: 'Leelawadee UI' }; });
+    [ws, wc, we, wk, wr, wm, wn, wg, wi].forEach(w => { w.getCell('A1').font = { bold: true, size: 14, color: { argb: TEAL }, name: 'Leelawadee UI' }; });
     return wb.xlsx.writeBuffer();
   }
 
