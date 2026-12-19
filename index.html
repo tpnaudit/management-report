@@ -16,12 +16,12 @@
     <div class="s" id="range">รายงานผลดำเนินงานรายเดือน</div>
   </div>
   <div class="ctl">
-    <label class="fld">เดือนที่ดู <select id="month"></select></label>
-    <div class="fld">ค่าโปร 1 แถม 1 คิดแบบ
+    <label class="fld">รอบเดือนที่แสดง <select id="month"></select></label>
+    <div class="fld">วิธีรับรู้ค่าส่งเสริมการขาย 1 แถม 1
       <button type="button" class="tip lt" data-tip="mode" aria-label="คำอธิบาย">i</button>
-      <div class="seg" id="mode" role="group" aria-label="วิธีรับรู้ค่าโปร 1 แถม 1">
-        <button data-mode="accrual">ตั้งประมาณการต่อถุง</button>
-        <button data-mode="actual">ตามบิล CJ จริง</button>
+      <div class="seg" id="mode" role="group" aria-label="วิธีรับรู้ค่าส่งเสริมการขาย 1 แถม 1">
+        <button data-mode="accrual">ตามประมาณการ</button>
+        <button data-mode="actual">ตามใบแจ้งหนี้ CJ</button>
       </div>
     </div>
     <label class="fld chk"><input type="checkbox" id="present"> Present <button type="button" class="tip lt" data-tip="present" aria-label="คำอธิบาย">i</button></label>
@@ -29,18 +29,18 @@
   </div>
 </header>
 <nav class="tabs" id="tabs" aria-label="หน้า">
-  <button data-tab="trend">แนวโน้ม</button>
-  <button data-tab="overview">ภาพรวมเดือน</button>
-  <button data-tab="cj">กำไร CJ</button>
-  <button data-tab="promo">รอบโปร</button>
-  <button data-tab="price">ตั้งราคา CJ</button>
-  <button data-tab="be">จุดคุ้มทุน</button>
-  <button data-tab="nocj">ถ้าไม่มี CJ</button>
-  <button data-tab="exp">เทียบค่าใช้จ่าย</button>
-  <button data-tab="ch">ช่องทางอื่น</button>
-  <button data-tab="cash">เงินสด</button>
-  <button data-tab="sku">สินค้า</button>
-  <button data-tab="import">นำเข้าและจับคู่</button>
+  <button data-tab="overview">สรุปผลการดำเนินงาน</button>
+  <button data-tab="trend">แนวโน้มผลการดำเนินงาน</button>
+  <button data-tab="be">การวิเคราะห์จุดคุ้มทุน</button>
+  <button data-tab="cash">กระแสเงินสด</button>
+  <button data-tab="exp">การวิเคราะห์ค่าใช้จ่าย</button>
+  <button data-tab="cj">ผลการดำเนินงานช่องทาง CJ</button>
+  <button data-tab="ch">ผลการดำเนินงานช่องทางอื่น</button>
+  <button data-tab="nocj">การวิเคราะห์กรณีไม่มี CJ</button>
+  <button data-tab="promo">ประสิทธิผลรายการส่งเสริมการขาย</button>
+  <button data-tab="price">การกำหนดราคาขาย CJ</button>
+  <button data-tab="sku">ผลการดำเนินงานรายสินค้า</button>
+  <button data-tab="import">การนำเข้าและจัดประเภทข้อมูล</button>
 </nav>
 <main id="view"></main>
 <div id="tipbox" role="tooltip" hidden></div>

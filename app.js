@@ -41,7 +41,7 @@
       files = files.filter(x => x.file !== f.name).concat(parts);
     }
     const first = !model; rebuild();
-    if (first && model) { if (!picked || tab === 'import') tab = model.months.length > 1 ? 'trend' : 'overview'; render(); }
+    if (first && model) { if (!picked || tab === 'import') tab = 'overview'; render(); }
   }
   async function loadSample() {
     if (!sample) return;
@@ -59,7 +59,7 @@
   const H = (title, k, sub) => `<h2>${title}${k ? tip(k) : ''}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}`;
   const lead = (kind, title, text) => `<div class="lead ${kind}"><div class="lt">${title}</div><div>${text}</div></div>`;
   const N = new Proxy({}, { get: (t, k) => (cfg.notes || {})[k] });
-  const modeName = m => m === 'actual' ? 'ตามบิล CJ จริง' : `ตั้งประมาณการ ${cfg.promo.rate} บาท/ถุง`;
+  const modeName = m => m === 'actual' ? 'ตามใบแจ้งหนี้ CJ' : `ตามประมาณการ ${cfg.promo.rate} บาท/ถุง`;
   const arrow = (now, prev, pct) => { if (prev == null || !isFinite(prev) || prev === 0) return ''; const d = pct ? now - prev : now / prev - 1; const up = d >= 0; return `<span class="dl ${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${pct ? Math.abs(d * 100).toFixed(1) + ' จุด' : Math.abs(d * 100).toFixed(0) + '%'}</span>`; };
   function kpi(label, k, value, note, o) {
     o = o || {};
@@ -98,17 +98,17 @@
     return `
     ${T.length > 1 ? lead(AL.unit.profit < avgU * 0.5 ? 'warn' : 'ok', `สรุป ${mLabel(L.month)}`, `ส่ง${esc(N.productLabel || 'สินค้าที่ร่วมโปร')}เข้า CJ <b>${f0(L.promoQty)} ถุง</b>${avgQ ? ` (${(L.promoQty / avgQ).toFixed(1)} เท่าของค่าเฉลี่ย${cmp})` : ''} ถ้านับค่าโปร 1 แถม 1 ตามบิลจริง เหลือกำไร <b class="${AL.unit.profit < 0 ? 'neg' : ''}">${f2(AL.unit.profit)} บาทต่อถุง</b> เทียบกับเฉลี่ย${cmp} ${f2(avgU)} บาท ส่วนแบบตั้งประมาณการ ${cfg.promo.rate} บาท/ถุงจะเห็นเป็น ${f2(B[si].unit.profit)} บาท`) : ''}
     <div class="grid g2">
-      <div class="card">${H('กำไรต่อถุงที่ขายให้ CJ', 'tUnit', 'บาทต่อถุง · ' + modeName(cfg.promo.mode))}${col(t => t.unit.profit, f2)}</div>
-      <div class="card">${H(cfg.promo.mode === 'actual' ? 'ค่าโปรตามบิล CJ ต่อยอดขาย CJ' : 'ค่าโปร (ตั้งประมาณการ) ต่อยอดขาย CJ', 'tPromoPct', 'ไม่รวมส่วนที่หักตามสัญญา · ' + modeName(cfg.promo.mode))}${col(t => t.cjRev ? t.cjPromo / t.cjRev : 0, pc)}</div>
-      <div class="card">${H('กำไรจาก CJ ทั้งเดือน', 'tCj', 'บาท หลังค่าใช้จ่ายตรงของ CJ · ' + modeName(cfg.promo.mode))}${col(t => t.cjContrib, f0)}</div>
-      <div class="card">${H('จำนวนถุงที่ส่งเข้า CJ', 'tQty', 'เฉพาะสินค้าที่ร่วมโปร: ' + esc(cfg.promo.skus.join(', ')))}${col(t => t.promoQty, f0)}</div>
-      <div class="card">${H('% กำไรขั้นต้น (GP) ทั้งบริษัท', 'tGp', 'กำไรขั้นต้นต่อรายได้สุทธิ')}${col(t => t.gm, pc)}</div>
-      <div class="card">${H('% กำไรจากการดำเนินงาน (NP) ทั้งบริษัท', 'tNp', 'กำไรจากการดำเนินงานต่อรายได้สุทธิ · ' + modeName(cfg.promo.mode))}${col(t => t.revenue ? t.op / t.revenue : 0, pc)}</div>
+      <div class="card">${H('อัตรากำไรขั้นต้นของบริษัท (Gross Profit Margin)', 'tGp', 'กำไรขั้นต้นต่อรายได้สุทธิ')}${col(t => t.gm, pc)}</div>
+      <div class="card">${H('อัตรากำไรจากการดำเนินงานของบริษัท (Operating Profit Margin)', 'tNp', 'กำไรจากการดำเนินงานต่อรายได้สุทธิ · ' + modeName(cfg.promo.mode))}${col(t => t.revenue ? t.op / t.revenue : 0, pc)}</div>
+      <div class="card">${H('กำไรต่อหน่วย ช่องทาง CJ', 'tUnit', 'บาทต่อถุง · ' + modeName(cfg.promo.mode))}${col(t => t.unit.profit, f2)}</div>
+      <div class="card">${H(cfg.promo.mode === 'actual' ? 'อัตราค่าส่งเสริมการขายต่อยอดขาย CJ (ตามใบแจ้งหนี้)' : 'อัตราค่าส่งเสริมการขายต่อยอดขาย CJ (ตามประมาณการ)', 'tPromoPct', 'ไม่รวมส่วนที่หักตามสัญญา · ' + modeName(cfg.promo.mode))}${col(t => t.cjRev ? t.cjPromo / t.cjRev : 0, pc)}</div>
+      <div class="card">${H('กำไรรวม ช่องทาง CJ', 'tCj', 'บาท หลังค่าใช้จ่ายตรงของ CJ · ' + modeName(cfg.promo.mode))}${col(t => t.cjContrib, f0)}</div>
+      <div class="card">${H('ปริมาณสินค้าที่จัดส่งให้ CJ', 'tQty', 'เฉพาะสินค้าที่ร่วมโปร: ' + esc(cfg.promo.skus.join(', ')))}${col(t => t.promoQty, f0)}</div>
     </div>
-    <div class="card">${H('ตารางเทียบรายเดือน', 'tTable', `วิธีคิดค่าโปร 1 แถม 1: ${modeName(cfg.promo.mode)} · คอลัมน์ % คือสัดส่วนต่อยอดขายของกลุ่มนั้น`)}
+    <div class="card">${H('ผลการดำเนินงานเปรียบเทียบรายเดือน', 'tTable', `วิธีคิดค่าโปร 1 แถม 1: ${modeName(cfg.promo.mode)} · คอลัมน์ % คือสัดส่วนต่อยอดขายของกลุ่มนั้น`)}
       <div class="tw"><table class="trend"><thead>
         <tr><th rowspan="2">รายการ</th>${T.map(t => `<th class="r mh" colspan="2">${mLabel(t.month)}</th>`).join('')}</tr>
-        <tr>${T.map(() => '<th class="r">บาท</th><th class="r pct">% ต่อยอดขาย</th>').join('')}</tr></thead><tbody>
+        <tr>${T.map(() => '<th class="r">บาท</th><th class="r pct">ร้อยละต่อยอดขาย</th>').join('')}</tr></thead><tbody>
       ${sec('ทั้งบริษัท · % ต่อรายได้สุทธิ')}
       ${ap('รายได้สุทธิ', t => t.revenue, t => t.revenue)}
       ${ap('ต้นทุนขาย', t => t.cogs, t => t.revenue)}
@@ -120,19 +120,19 @@
       ${ap('ยอดขาย CJ', t => t.cjRev, t => t.cjRev)}
       ${ap('ต้นทุนสินค้า', t => t.cjCogs, t => t.cjRev)}
       ${ap('กำไรขั้นต้นตามใบกำกับ', t => t.cjRev - t.cjCogs, t => t.cjRev)}
-      ${ap('หักตามสัญญา (TTA)', t => t.cjTta, t => t.cjRev)}
-      ${ap('ค่าโปรและส่วนลด', t => t.cjPromo, t => t.cjRev)}
-      ${ap('ขนส่งและค่าลงสินค้า', t => t.cjLogi, t => t.cjRev)}
-      ${ap('กำไร CJ หลังค่าใช้จ่ายตรง', t => t.cjContrib, t => t.cjRev, 'tot')}
+      ${ap('ส่วนหักตามสัญญาการค้า (TTA)', t => t.cjTta, t => t.cjRev)}
+      ${ap('ค่าส่งเสริมการขายและส่วนลด', t => t.cjPromo, t => t.cjRev)}
+      ${ap('ค่าขนส่งและค่าขนถ่ายสินค้า', t => t.cjLogi, t => t.cjRev)}
+      ${ap('กำไร CJ หลังค่าใช้จ่ายทางตรง', t => t.cjContrib, t => t.cjRev, 'tot')}
       ${sec('สินค้าที่ร่วมโปร ต่อถุง · % ต่อราคาขาย')}
-      <tr><td>จำนวนถุงที่ส่งเข้า CJ</td>${T.map(t => `<td class="r">${f0(t.promoQty)}</td><td class="r pct"></td>`).join('')}</tr>
+      <tr><td>ปริมาณสินค้าที่จัดส่งให้ CJ</td>${T.map(t => `<td class="r">${f0(t.promoQty)}</td><td class="r pct"></td>`).join('')}</tr>
       ${ap('ราคาขาย', t => t.unit.price, t => t.unit.price, '', f2)}
-      ${ap('หักตามสัญญา (TTA)', t => t.unit.tta, t => t.unit.price, '', f2)}
-      ${ap('ค่าโปร 1 แถม 1', t => t.unit.promoMain, t => t.unit.price, '', f2)}
-      ${ap('ค่าโปรและค่าปรับอื่น', t => t.unit.promoOther, t => t.unit.price, '', f2)}
+      ${ap('ส่วนหักตามสัญญาการค้า (TTA)', t => t.unit.tta, t => t.unit.price, '', f2)}
+      ${ap('ค่าส่งเสริมการขาย 1 แถม 1', t => t.unit.promoMain, t => t.unit.price, '', f2)}
+      ${ap('ค่าส่งเสริมการขายและค่าปรับอื่น', t => t.unit.promoOther, t => t.unit.price, '', f2)}
       ${ap('ต้นทุนสินค้า', t => t.unit.cogs, t => t.unit.price, '', f2)}
-      ${ap('ขนส่งและค่าลงสินค้า', t => t.unit.logistics, t => t.unit.price, '', f2)}
-      ${ap('กำไรต่อถุง', t => t.unit.profit, t => t.unit.price, 'tot', f2)}
+      ${ap('ค่าขนส่งและค่าขนถ่ายสินค้า', t => t.unit.logistics, t => t.unit.price, '', f2)}
+      ${ap('กำไรต่อหน่วย (ถุง)', t => t.unit.profit, t => t.unit.price, 'tot', f2)}
       <tr><td>กำไรต่อถุง ถ้าใช้บิล CJ จริง</td>${T.map((t, i) => `<td class="r${cls(A[i].unit.profit)}">${f2(A[i].unit.profit)}</td><td class="r pct${cls(A[i].unit.profit)}">${pc(t.unit.price ? A[i].unit.profit / t.unit.price : 0)}</td>`).join('')}</tr>
       </tbody></table></div>
       ${miss.length ? `<div class="note"><b class="neg">ข้อมูลไม่ครบ:</b> ${miss.map(t => mLabel(t.month) + ' ไม่มี' + [!t.has.expenses ? 'ไฟล์รายจ่ายอื่น' : '', !t.has.orderExp ? 'ไฟล์ค่าขนส่งรายบิล' : ''].filter(Boolean).join('และ')).join(' · ')} กำไรของเดือนนั้นจึงสูงกว่าความจริง</div>` : ''}
@@ -156,20 +156,20 @@
     <div class="kpis">
       ${kpi('รายได้สุทธิ', 'revenue', f0(t.revenue), cj ? 'CJ ' + pc(cj.share) + ' ของรายได้' : '', { delta: p ? arrow(t.revenue, p.revenue) : '' })}
       ${kpi('กำไรขั้นต้น', 'gp', f0(t.gp), pc(t.gm) + ' ของรายได้', { delta: p ? arrow(t.gm, p.gm, 1) : '' })}
-      ${kpi('กำไรหลังค่าใช้จ่ายผันแปร', 'contribution', f0(t.contribution), pc(t.revenue ? t.contribution / t.revenue : 0) + ' ของรายได้', { bad: t.contribution < 0 })}
+      ${kpi('กำไรส่วนเกิน (Contribution Margin)', 'contribution', f0(t.contribution), pc(t.revenue ? t.contribution / t.revenue : 0) + ' ของรายได้', { bad: t.contribution < 0 })}
       ${kpi('กำไรจากการดำเนินงาน', 'op', f0(t.op), pc(t.revenue ? t.op / t.revenue : 0) + ' ของรายได้', { bad: t.op < 0, delta: p ? arrow(t.op, p.op) : '' })}
-      ${cj ? kpi('กำไร CJ ก่อนปันส่วนกลาง', 'cjContrib', f0(cj.contrib), pc(cj.contribPct) + ' ของยอดขาย CJ', { bad: cj.contrib < 0, delta: pcj ? arrow(cj.contribPct, pcj.contribPct, 1) : '' }) : ''}
-      ${cj ? kpi('กำไรสุทธิ CJ หลังปันส่วนกลาง', 'cjNet', f0(cj.net), pc(cj.netPct) + ' ของยอดขาย CJ', { bad: cj.net < 0, delta: pcj ? arrow(cj.netPct, pcj.netPct, 1) : '' }) : ''}
+      ${cj ? kpi('กำไร CJ ก่อนปันส่วนค่าใช้จ่ายส่วนกลาง', 'cjContrib', f0(cj.contrib), pc(cj.contribPct) + ' ของยอดขาย CJ', { bad: cj.contrib < 0, delta: pcj ? arrow(cj.contribPct, pcj.contribPct, 1) : '' }) : ''}
+      ${cj ? kpi('กำไร CJ หลังปันส่วนค่าใช้จ่ายส่วนกลาง', 'cjNet', f0(cj.net), pc(cj.netPct) + ' ของยอดขาย CJ', { bad: cj.net < 0, delta: pcj ? arrow(cj.netPct, pcj.netPct, 1) : '' }) : ''}
     </div>
-    <div class="card">${H('กำไรรายช่องทาง', 'oChannel', `${mLabel(month)} · ค่าใช้จ่ายส่วนกลาง ${f0(r.shared)} บาท ปันตามสัดส่วนรายได้${r.sharedNo ? ` โดย ${f0(r.sharedNo)} บาทเป็นรายการที่ไม่เกี่ยวกับ CJ จึงปันเฉพาะช่องทางอื่น` : ''}`)}
-      <div class="tw"><table><thead><tr><th>ช่องทาง</th><th class="r">รายได้</th><th class="r">สัดส่วน</th><th class="r">ต้นทุนสินค้า</th><th class="r">กำไรขั้นต้น %</th><th class="r">ค่าใช้จ่ายตรง</th><th class="r">กำไรหลังค่าใช้จ่ายตรง</th><th class="r">%</th><th class="r">ส่วนกลางที่ปันให้</th><th class="r">กำไรสุทธิ</th><th class="r">%</th></tr></thead><tbody>
+    <div class="card">${H('ผลการดำเนินงานจำแนกตามช่องทางจำหน่าย', 'oChannel', `${mLabel(month)} · ค่าใช้จ่ายส่วนกลาง ${f0(r.shared)} บาท ปันตามสัดส่วนรายได้${r.sharedNo ? ` โดย ${f0(r.sharedNo)} บาทเป็นรายการที่ไม่เกี่ยวกับ CJ จึงปันเฉพาะช่องทางอื่น` : ''}`)}
+      <div class="tw"><table><thead><tr><th>ช่องทางจำหน่าย</th><th class="r">รายได้สุทธิ</th><th class="r">สัดส่วน</th><th class="r">ต้นทุนขาย</th><th class="r">อัตรากำไรขั้นต้น (%)</th><th class="r">ค่าใช้จ่ายทางตรง</th><th class="r">กำไรหลังค่าใช้จ่ายทางตรง</th><th class="r">%</th><th class="r">ค่าใช้จ่ายส่วนกลางปันส่วน</th><th class="r">กำไรหลังปันส่วนค่าใช้จ่ายส่วนกลาง</th><th class="r">%</th></tr></thead><tbody>
       ${r.channels.map(c => `<tr${c.channel === 'CJ' ? ' class="hl"' : ''}><td>${esc(c.channel)}${chMark(c.channel)}</td><td class="r">${f0(c.revenue)}</td><td class="r">${pc(c.share)}</td><td class="r">${f0(c.cogs)}</td><td class="r">${pc(c.gm)}</td><td class="r">${f0(c.direct)}</td><td class="r${cls(c.contrib)}">${f0(c.contrib)}</td><td class="r${cls(c.contrib)}">${pc(c.contribPct)}</td><td class="r">${f0(c.alloc)}</td><td class="r${cls(c.net)}">${f0(c.net)}</td><td class="r${cls(c.net)}">${pc(c.netPct)}</td></tr>`).join('')}
       <tr class="tot"><td>รวม</td><td class="r">${f0(t.revenue)}</td><td class="r">100.0%</td><td class="r">${f0(t.cogs)}</td><td class="r">${pc(t.gm)}</td><td class="r">${f0(r.channels.reduce((s, c) => s + c.direct, 0))}</td><td class="r">${f0(r.channels.reduce((s, c) => s + c.contrib, 0))}</td><td></td><td class="r">${f0(r.shared)}</td><td class="r${cls(t.op)}">${f0(t.op)}</td><td class="r${cls(t.op)}">${pc(t.revenue ? t.op / t.revenue : 0)}</td></tr>
       </tbody></table></div>${chWarn(r.channels.map(c => c.channel))}</div>
     <div class="grid g2">
-      <div class="card">${H('ช่องทางไหนทำกำไรให้บริษัท', 'oBars', 'กำไรสุทธิหลังปันส่วนกลาง · บาท')}${bars(r.channels.map(c => ({ label: c.channel, value: c.net })))}</div>
-      <div class="card">${H('เงินออกไปกับอะไร', 'oCats', 'ค่าใช้จ่ายตามกลุ่มหลัก ไม่รวม VAT ไม่รวมต้นทุนสินค้า')}
-        <div class="tw"><table><thead><tr><th>กลุ่ม / หมวด</th><th class="r">บาท</th><th class="r">ต่อรายได้</th></tr></thead><tbody>
+      <div class="card">${H('การสร้างกำไรของแต่ละช่องทางจำหน่าย', 'oBars', 'กำไรสุทธิหลังปันส่วนกลาง · บาท')}${bars(r.channels.map(c => ({ label: c.channel, value: c.net })))}</div>
+      <div class="card">${H('โครงสร้างค่าใช้จ่าย', 'oCats', 'ค่าใช้จ่ายตามกลุ่มหลัก ไม่รวม VAT ไม่รวมต้นทุนสินค้า')}
+        <div class="tw"><table><thead><tr><th>ประเภท / หมวดค่าใช้จ่าย</th><th class="r">จำนวนเงิน (บาท)</th><th class="r">ร้อยละต่อรายได้</th></tr></thead><tbody>
         ${E.GROUPS.map(gn => { const cs = r.categories.filter(c => c.main === gn); if (!cs.length) return ''; const sm = cs.reduce((s, c) => s + c.amount, 0);
           return `<tr class="grp"><td>${esc(gn)}</td><td class="r">${f0(sm)}</td><td class="r">${pc(t.revenue ? sm / t.revenue : 0)}</td></tr>` + cs.map(c => `<tr><td class="ind">${esc(c.sub)}</td><td class="r">${f0(c.amount)}</td><td class="r">${pc(t.revenue ? c.amount / t.revenue : 0)}</td></tr>`).join(''); }).join('')}
         <tr class="tot"><td>รวม</td><td class="r">${f0(t.varExp + t.fixExp)}</td><td class="r">${pc(t.revenue ? (t.varExp + t.fixExp) / t.revenue : 0)}</td></tr></tbody></table></div></div>
@@ -192,31 +192,31 @@
       <div class="seg dark"><button data-scope="promo" aria-pressed="${cjScope === 'promo'}">เฉพาะสินค้าที่ร่วมโปร (${esc(cfg.promo.skus.join(', '))})</button><button data-scope="all" aria-pressed="${cjScope === 'all'}">ทุกสินค้าที่ขายให้ CJ</button></div>
       <span class="muted">${mLabel(month)} · ${f0(A.qtyS)} ถุง · ยอดขาย ${f0(A.revS)} บาท</span></div>
     <div class="kpis">
-      ${kpi('กำไรต่อถุง ตามบิล CJ จริง', 'cjUnitA', f2(A.unit.profit), pc(A.profitPct) + ' ของราคาขาย', { bad: A.unit.profit < 0, big: 1 })}
-      ${kpi(`กำไรต่อถุง ตั้งประมาณการ ${cfg.promo.rate} บาท`, 'cjUnitB', f2(B.unit.profit), pc(B.profitPct) + ' ของราคาขาย', { bad: B.unit.profit < 0, big: 1 })}
-      ${kpi('ค่าโปร 1 แถม 1 ต่อถุง ตามบิล', 'cjBogo', f2(A.unit.promoMain), `ที่ตั้งไว้ ${f2(B.unit.promoMain)} บาท`, { bad: A.unit.promoMain > B.unit.promoMain + 0.005 })}
-      ${kpi('กำไรรวมของกลุ่มนี้ ตามบิลจริง', 'cjTotal', f0(A.profit), `แบบตั้งประมาณการ ${f0(B.profit)}`, { bad: A.profit < 0 })}
+      ${kpi('กำไรต่อหน่วย ตามใบแจ้งหนี้ CJ', 'cjUnitA', f2(A.unit.profit), pc(A.profitPct) + ' ของราคาขาย', { bad: A.unit.profit < 0, big: 1 })}
+      ${kpi(`กำไรต่อหน่วย ตามประมาณการ ${cfg.promo.rate} บาท`, 'cjUnitB', f2(B.unit.profit), pc(B.profitPct) + ' ของราคาขาย', { bad: B.unit.profit < 0, big: 1 })}
+      ${kpi('ค่าส่งเสริมการขาย 1 แถม 1 ต่อหน่วย', 'cjBogo', f2(A.unit.promoMain), `ที่ตั้งไว้ ${f2(B.unit.promoMain)} บาท`, { bad: A.unit.promoMain > B.unit.promoMain + 0.005 })}
+      ${kpi('กำไรรวมของกลุ่มสินค้า ตามใบแจ้งหนี้', 'cjTotal', f0(A.profit), `แบบตั้งประมาณการ ${f0(B.profit)}`, { bad: A.profit < 0 })}
     </div>
     <div class="grid g2">
-      <div class="card">${H('ขาย 1 ถุง เหลือกำไรเท่าไร · ตามบิล CJ จริง', 'cjWater', 'บาทต่อถุง')}${waterfall(stepsOf(A))}</div>
-      <div class="card">${H(`ขาย 1 ถุง เหลือกำไรเท่าไร · ตั้งประมาณการ ${cfg.promo.rate} บาท`, 'cjWater', 'บาทต่อถุง')}${waterfall(stepsOf(B))}</div>
+      <div class="card">${H('โครงสร้างกำไรต่อหน่วย · ตามใบแจ้งหนี้ CJ', 'cjWater', 'บาทต่อถุง')}${waterfall(stepsOf(A))}</div>
+      <div class="card">${H(`โครงสร้างกำไรต่อหน่วย · ตามประมาณการ ${cfg.promo.rate} บาท`, 'cjWater', 'บาทต่อถุง')}${waterfall(stepsOf(B))}</div>
     </div>
-    ${W ? `<div class="card">${H('กำไรต่อถุงแยกคลัง CJ', 'cjWh', `${mLabel(month)} · กำไรก่อนค่าขนส่ง ${f2(W.pre)} บาทต่อถุง · ${modeName(cfg.promo.mode)} · ยอดขายและค่ารถจากไฟล์ที่ลูกค้าสรุป`)}
-      <div class="tw"><table><thead><tr><th>คลัง</th><th class="r">ยอดขายเดือนนี้</th><th class="r">สัดส่วน</th><th class="r">ค่ารถ 10 ล้อ ต่อเที่ยว</th><th class="r">ค่ารถต่อถุง</th><th class="r">กำไรต่อถุงหลังค่ารถ</th></tr></thead><tbody>
+    ${W ? `<div class="card">${H('กำไรต่อหน่วยจำแนกตามคลังสินค้า CJ', 'cjWh', `${mLabel(month)} · กำไรก่อนค่าขนส่ง ${f2(W.pre)} บาทต่อถุง · ${modeName(cfg.promo.mode)} · ยอดขายและค่ารถจากไฟล์ที่ลูกค้าสรุป`)}
+      <div class="tw"><table><thead><tr><th>คลังสินค้า</th><th class="r">ยอดขายเดือนนี้</th><th class="r">สัดส่วน</th><th class="r">ค่าขนส่งรถ 10 ล้อต่อเที่ยว</th><th class="r">ค่าขนส่งต่อหน่วย</th><th class="r">กำไรต่อหน่วยหลังค่าขนส่ง</th></tr></thead><tbody>
       ${W.rows.map(x => `<tr><td>${esc(x.wh)}</td><td class="r">${f0(x.sales)}</td><td class="r">${pc(x.share)}</td><td class="r">${x.trip ? f0(x.trip) : '<span class="muted">ไม่มีข้อมูล</span>'}</td><td class="r">${x.truck != null ? f2(x.truck) : ''}</td><td class="r${x.profit != null ? cls(x.profit) : ''}">${x.profit != null ? f2(x.profit) : ''}</td></tr>`).join('')}
       </tbody></table></div>${N.warehouse ? `<div class="note">${esc(N.warehouse)}</div>` : ''}</div>` : ''}
-    <div class="card">${H('เทียบสองวิธี', 'cjCompare', 'บาทต่อถุง')}<div class="tw"><table><thead><tr><th>รายการ</th><th class="r">ตามบิล CJ จริง</th><th class="r">ตั้งประมาณการ</th></tr></thead><tbody>
+    <div class="card">${H('เปรียบเทียบวิธีรับรู้ค่าส่งเสริมการขาย', 'cjCompare', 'บาทต่อถุง')}<div class="tw"><table><thead><tr><th>รายการ</th><th class="r">ตามใบแจ้งหนี้ CJ</th><th class="r">ตามประมาณการ</th></tr></thead><tbody>
       ${row('ราคาขาย', 'price')}${row('หักตามสัญญา (TTA)', 'tta', 1)}${row('ค่าโปร 1 แถม 1', 'promoMain', 1)}${row('ค่าโปรและค่าปรับอื่น', 'promoOther', 1)}${row('ต้นทุนสินค้า', 'cogs', 1)}${row('ขนส่งและค่าลงสินค้า', 'logistics', 1)}
       <tr class="tot"><td>กำไรต่อถุง</td><td class="r${cls(A.unit.profit)}">${f2(A.unit.profit)}</td><td class="r${cls(B.unit.profit)}">${f2(B.unit.profit)}</td></tr></tbody></table></div>
       <div class="note">TTA และค่าโปรอื่นกระจายตามยอดขาย · ขนส่งกระจายตามจำนวนถุง · ค่าโปร 1 แถม 1 ลงเฉพาะสินค้าที่ร่วมโปร</div></div>
     <div class="grid g2">
-      <div class="card">${H('CJ หักตรงตามสัญญาไหม', 'cjTta', `อัตราตามสัญญา x ยอดขาย CJ ${f0(full.rev)} บาท`)}<div class="tw"><table><thead><tr><th>รายการ</th><th class="r">อัตรา</th><th class="r">ควรถูกหัก</th><th class="r">ที่บันทึก</th><th class="r">ผลต่าง</th></tr></thead><tbody>
+      <div class="card">${H('การสอบทานส่วนหักตามสัญญาการค้า', 'cjTta', `อัตราตามสัญญา x ยอดขาย CJ ${f0(full.rev)} บาท`)}<div class="tw"><table><thead><tr><th>รายการ</th><th class="r">อัตรา</th><th class="r">จำนวนตามสัญญา</th><th class="r">จำนวนที่บันทึกบัญชี</th><th class="r">ผลต่าง</th></tr></thead><tbody>
         ${full.ttaCheck.map(x => `<tr><td>${esc(x.label)}</td><td class="r">${x.rate}%</td><td class="r">${f0(x.expected)}</td><td class="r">${f0(x.actual)}</td><td class="r${Math.abs(x.actual - x.expected) > Math.max(100, x.expected * 0.01) ? ' neg' : ''}">${f0(x.actual - x.expected)}</td></tr>`).join('')}
         </tbody></table></div></div>
-      <div class="card">${H('ค่าใช้จ่ายของ CJ ทั้งเดือน', 'cjBars', `ตามบิลจริง รวม ${f0(dedTotal)} บาท = ${pc(full.rev ? dedTotal / full.rev : 0)} ของยอดขาย CJ`)}
+      <div class="card">${H('ค่าใช้จ่ายช่องทาง CJ ประจำเดือน', 'cjBars', `ตามบิลจริง รวม ${f0(dedTotal)} บาท = ${pc(full.rev ? dedTotal / full.rev : 0)} ของยอดขาย CJ`)}
         ${bars(types.map(k => ({ label: E.CJ_TYPES[k], value: full.by[k] })))}</div>
     </div>
-    <details><summary>รายการค่าใช้จ่าย CJ ในไฟล์ดิบ (${full.lines.length} บรรทัด)</summary><div class="card">${H('รายการค่าใช้จ่าย CJ', 'cjLines')}<div class="tw"><table><thead><tr><th>รายการ</th><th>หมวดในไฟล์</th><th>จัดเป็น</th><th>ที่มา</th><th class="r">บาท</th></tr></thead><tbody>
+    <details><summary>รายการค่าใช้จ่าย CJ ในไฟล์ดิบ (${full.lines.length} บรรทัด)</summary><div class="card">${H('รายละเอียดค่าใช้จ่ายช่องทาง CJ', 'cjLines')}<div class="tw"><table><thead><tr><th>รายการ</th><th>หมวดตามเอกสารต้นทาง</th><th>ประเภทที่จัดกลุ่ม</th><th>แหล่งข้อมูล</th><th class="r">บาท</th></tr></thead><tbody>
       ${full.lines.slice().sort((x, y) => y.amount - x.amount).slice(0, 40).map(e => `<tr><td>${esc(e.name)}</td><td class="muted">${esc(e.category)}</td><td>${esc(E.CJ_TYPES[e.cjType] || '')}</td><td class="muted">${esc(e.source)}</td><td class="r">${f0(e.amount)}</td></tr>`).join('')}
       </tbody></table></div>${full.lines.length > 40 ? `<p class="sub" style="margin-top:8px">แสดง 40 รายการที่ยอดสูงสุด</p>` : ''}</div></details>`;
   }
@@ -230,10 +230,10 @@
     const s = sim, base = s.price * (1 - s.tta / 100) - s.cost - s.logi, pu = base - s.promo;
     const normalTotal = base * s.normal, promoTotal = pu * s.units, need = pu > 0 ? normalTotal / pu : null;
     return `<div class="kpis">
-      ${kpi('กำไรต่อถุง เดือนปกติ', '', f2(base), 'ก่อนค่าโปร')}
-      ${kpi('กำไรต่อถุง เดือนที่มีโปร', '', f2(pu), 'หลังค่าโปร ' + f2(s.promo) + ' บาท', { bad: pu < 0 })}
+      ${kpi('กำไรต่อหน่วย เดือนปกติ', '', f2(base), 'ก่อนค่าโปร')}
+      ${kpi('กำไรต่อหน่วย เดือนที่มีรายการส่งเสริมการขาย', '', f2(pu), 'หลังค่าโปร ' + f2(s.promo) + ' บาท', { bad: pu < 0 })}
       ${kpi('กำไรรวม เดือนปกติ', '', f0(normalTotal), f0(s.normal) + ' ถุง')}
-      ${kpi('กำไรรวม เดือนที่มีโปร', '', f0(promoTotal), f0(s.units) + ' ถุง', { bad: promoTotal < normalTotal })}
+      ${kpi('กำไรรวม เดือนที่มีรายการส่งเสริมการขาย', '', f0(promoTotal), f0(s.units) + ' ถุง', { bad: promoTotal < normalTotal })}
     </div>
     <ul class="chk">
       <li><span class="tag ${pu > 0 ? 'ok' : 'warn'}">จุดคุ้มทุน</span><span>ค่าโปรต่อถุงสูงสุดที่ยังไม่ขาดทุนคือ <b>${f2(base)}</b> บาท ตอนนี้ใส่ไว้ ${f2(s.promo)} บาท</span></li>
@@ -247,18 +247,18 @@
     const worst = P.rounds.find(x => x.month === month), any = P.rounds.length;
     return `
     ${worst ? lead(worst.net < 0 ? 'warn' : 'ok', `รอบโปร ${mLabel(worst.month)}: ${worst.net < 0 ? 'ไม่คุ้ม' : 'คุ้ม'}`, `ขายได้มากกว่าเดือนปกติ <b>${f0(worst.extra)} ถุง</b> ได้กำไรเพิ่ม ${f0(worst.extraGain)} บาท แต่ CJ เรียกเก็บค่าโปร <b>${f0(worst.bill)} บาท</b> สุทธิ${worst.net < 0 ? 'ขาด' : 'ได้'} <b class="${worst.net < 0 ? 'neg' : ''}">${f0(Math.abs(worst.net))} บาท</b> เทียบกับไม่ทำโปร`) : lead('info', `${mLabel(month)}: ไม่มีบิลค่าโปร 1 แถม 1 ในข้อมูล`, any ? `เดือนที่มีบิลคือ ${P.rounds.map(x => mLabel(x.month)).join(', ')} ดูได้ในตารางด้านล่าง ถ้าเดือนนี้มีโปรแต่ยังไม่ได้บิล กรอกยอดในแบบฟอร์มด้านล่างได้` : 'กรอกยอดจากใบแจ้งหนี้ของ CJ ในแบบฟอร์มด้านล่าง เพื่อดูว่าแต่ละรอบคุ้มหรือไม่')}
-    <div class="card">${H('แต่ละรอบโปรคุ้มไหม', 'pRound', `เดือนปกติที่ใช้เทียบ: ${P.baseMonths.map(mLabel).join(', ') || 'ไม่มี'} · เฉลี่ย ${f0(P.baseQty)} ถุงต่อเดือน ${tip('pBase')}`)}
-      <div class="tw"><table><thead><tr><th>เดือนที่มีโปร</th><th class="r">ถุงที่ส่งเข้า CJ</th><th class="r">มากกว่าเดือนปกติ</th><th class="r">กำไรต่อถุงก่อนค่าโปร</th><th class="r">กำไรจากถุงที่เพิ่ม</th><th class="r">ค่าโปรที่ CJ เรียกเก็บ</th><th class="r">ค่าโปรต่อถุง</th><th class="r">สุทธิ คุ้มหรือขาด ${tip('pNet')}</th></tr></thead><tbody>
+    <div class="card">${H('ผลตอบแทนของรายการส่งเสริมการขายแต่ละรอบ', 'pRound', `เดือนปกติที่ใช้เทียบ: ${P.baseMonths.map(mLabel).join(', ') || 'ไม่มี'} · เฉลี่ย ${f0(P.baseQty)} ถุงต่อเดือน ${tip('pBase')}`)}
+      <div class="tw"><table><thead><tr><th>เดือนที่มีรายการส่งเสริมการขาย</th><th class="r">ปริมาณที่จัดส่งให้ CJ (ถุง)</th><th class="r">ปริมาณส่วนเพิ่มจากเดือนปกติ</th><th class="r">กำไรต่อหน่วยก่อนค่าส่งเสริมการขาย</th><th class="r">กำไรจากปริมาณส่วนเพิ่ม</th><th class="r">ค่าส่งเสริมการขายที่ CJ เรียกเก็บ</th><th class="r">ค่าส่งเสริมการขายต่อหน่วย</th><th class="r">ผลตอบแทนสุทธิ ${tip('pNet')}</th></tr></thead><tbody>
       ${P.rounds.map(x => `<tr${x.month === month ? ' class="hl"' : ''}><td>${mLabel(x.month)}<div class="muted sm">${esc(x.names.join(' · '))}</div></td><td class="r">${f0(x.qty)}</td><td class="r">${f0(x.extra)}</td><td class="r">${f2(x.before)}</td><td class="r">${f0(x.extraGain)}</td><td class="r">${f0(x.bill)}</td><td class="r">${f2(x.perBag)}</td><td class="r${cls(x.net)}"><b>${f0(x.net)}</b></td></tr>`).join('') || '<tr><td colspan="8" class="muted">ยังไม่มีเดือนที่มีบิลค่าโปร 1 แถม 1</td></tr>'}
       </tbody></table></div>
       <div class="note">เทียบระดับเดือน เพราะไฟล์ขายบอกวันที่ส่งของเข้าคลัง CJ ไม่ใช่วันที่ขายออกจากร้าน ของที่ส่งเข้าช่วงโปรอาจค้างที่ CJ และทำให้เดือนถัดไปสั่งน้อยลง ซึ่งตารางนี้ยังไม่นับ</div></div>
-    <div class="card office">${H('กรอกบิลค่าโปรของเดือนอื่น', 'pAdd', 'ใช้เมื่อได้ใบแจ้งหนี้ค่าโปร 1 แถม 1 ที่ไม่อยู่ในไฟล์ค่าใช้จ่าย')}
-      <div class="tw"><table><thead><tr><th>เดือน</th><th>ชื่อรอบ</th><th class="r">ยอดบิล</th><th></th></tr></thead><tbody>
+    <div class="card office">${H('บันทึกใบแจ้งหนี้ค่าส่งเสริมการขายของเดือนอื่น', 'pAdd', 'ใช้เมื่อได้ใบแจ้งหนี้ค่าโปร 1 แถม 1 ที่ไม่อยู่ในไฟล์ค่าใช้จ่าย')}
+      <div class="tw"><table><thead><tr><th>เดือน</th><th>ชื่อรอบ</th><th class="r">จำนวนเงินตามใบแจ้งหนี้</th><th></th></tr></thead><tbody>
       ${cfg.promoRounds.map((a, i) => `<tr><td>${mLabel(a.month)}</td><td>${esc(a.label)}</td><td class="r">${f0(a.amount)}</td><td><button class="btn g sm" data-delround="${i}">ลบ</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">ยังไม่มีบิลที่กรอกเอง</td></tr>'}
       </tbody></table></div>
       <div class="form" style="margin-top:12px"><label>เดือนที่เกิดโปร<select id="rdMonth">${model.months.map(m => `<option value="${m}"${m === month ? ' selected' : ''}>${mLabel(m)}</option>`).join('')}</select></label><label>ชื่อรอบ เช่น BOGO 20–26 ส.ค.<input type="text" id="rdLabel"></label><label>ยอดบิลรวมทุกงวด (บาท)<input type="number" step="any" id="rdAmt"></label></div>
       <div style="margin-top:10px"><button class="btn" id="rdAdd">เพิ่มบิล</button></div></div>
-    <div class="card">${H('จำลองโปรก่อนตอบรับ CJ', 'pSim', `ค่าเริ่มต้นมาจากข้อมูลจริง ${mLabel(month)} แก้ตัวเลขได้ทุกช่อง`)}
+    <div class="card">${H('การจำลองผลก่อนตอบรับรายการส่งเสริมการขาย', 'pSim', `ค่าเริ่มต้นมาจากข้อมูลจริง ${mLabel(month)} แก้ตัวเลขได้ทุกช่อง`)}
       <div class="form">${inp('price', 'ราคาขายให้ CJ ต่อถุง (ไม่รวม VAT)')}${inp('cost', 'ต้นทุนสินค้าต่อถุง')}${inp('tta', 'หักตามสัญญา TTA (%)')}${inp('logi', 'ขนส่งและค่าลงสินค้าต่อถุง')}${inp('promo', 'ค่าโปรที่เรารับภาระต่อถุง')}${inp('normal', 'ยอดขายเดือนปกติ (ถุง)', 1)}${inp('units', 'ยอดขายเดือนที่มีโปร (ถุง)', 1)}</div>
       <div id="simOut" style="margin-top:16px">${simOut()}</div></div>`;
   }
@@ -270,20 +270,20 @@
     return `
     ${b.be == null ? lead('warn', 'เดือนนี้ไม่มีจุดคุ้มทุน', 'ขายได้ทุก 100 บาทยังไม่เหลือเงินไปจ่ายค่าใช้จ่ายประจำ ยิ่งขายมากยิ่งขาดทุน ต้องแก้ที่ราคาหรือค่าโปรก่อน') : lead(b.revenue >= b.be ? 'ok' : 'warn', `${mLabel(month)}: ${b.revenue >= b.be ? 'ขายเกินจุดคุ้มทุน' : 'ขายไม่ถึงจุดคุ้มทุน'}`, `ต้องขายอย่างน้อย <b>${f0(b.be)} บาทต่อเดือน</b> จึงจะไม่ขาดทุน เดือนนี้ขายได้ ${f0(b.revenue)} บาท ${b.revenue >= b.be ? 'สูงกว่า' : 'ต่ำกว่า'}จุดคุ้มทุน <b class="${b.revenue < b.be ? 'neg' : ''}">${f0(Math.abs(b.revenue - b.be))} บาท</b> · คิดแบบ ${modeName(cfg.promo.mode)}`)}
     <div class="kpis">
-      ${kpi('จุดคุ้มทุนต่อเดือน', 'be', b.be == null ? 'ไม่มี' : f0(b.be), 'ยอดขายขั้นต่ำที่ไม่ขาดทุน', { big: 1, bad: b.be == null })}
-      ${kpi('ยอดขายเกินจุดคุ้มทุน', 'beSafety', b.safety == null ? '-' : pc(b.safety), b.safety == null ? '' : (b.safety >= 0 ? 'ยอดขายตกได้เท่านี้ก่อนขาดทุน' : 'ต้องขายเพิ่มเท่านี้'), { bad: b.safety != null && b.safety < 0 })}
-      ${kpi('ขาย 100 บาท เหลือ', 'beCmr', f2(b.cmr * 100) + ' บาท', 'ไปจ่ายค่าใช้จ่ายประจำ', { bad: b.cmr <= 0 })}
-      ${kpi('ค่าใช้จ่ายประจำ', 'fixExp', f0(b.fixed), 'ต่อเดือน')}
-      ${kpi('ถ้าไม่มี CJ ต้องขาย', 'beNoCj', b.beN == null ? 'ไม่มี' : f0(b.beN), `ช่องทางอื่นขายได้ ${f0(b.revN)} บาท`, { bad: b.beN == null || b.revN < b.beN })}
+      ${kpi('จุดคุ้มทุนรายเดือน (Break-even Point)', 'be', b.be == null ? 'ไม่มี' : f0(b.be), 'ยอดขายขั้นต่ำที่ไม่ขาดทุน', { big: 1, bad: b.be == null })}
+      ${kpi('ส่วนเผื่อความปลอดภัย (Margin of Safety)', 'beSafety', b.safety == null ? '-' : pc(b.safety), b.safety == null ? '' : (b.safety >= 0 ? 'ยอดขายตกได้เท่านี้ก่อนขาดทุน' : 'ต้องขายเพิ่มเท่านี้'), { bad: b.safety != null && b.safety < 0 })}
+      ${kpi('กำไรส่วนเกินต่อยอดขาย 100 บาท', 'beCmr', f2(b.cmr * 100) + ' บาท', 'ไปจ่ายค่าใช้จ่ายประจำ', { bad: b.cmr <= 0 })}
+      ${kpi('ค่าใช้จ่ายคงที่', 'fixExp', f0(b.fixed), 'ต่อเดือน')}
+      ${kpi('จุดคุ้มทุนกรณีไม่มี CJ', 'beNoCj', b.beN == null ? 'ไม่มี' : f0(b.beN), `ช่องทางอื่นขายได้ ${f0(b.revN)} บาท`, { bad: b.beN == null || b.revN < b.beN })}
     </div>
-    <div class="card">${H('ยอดขายจริงเทียบจุดคุ้มทุน', 'be', mLabel(month) + ' · บาท')}
+    <div class="card">${H('ยอดขายจริงเปรียบเทียบกับจุดคุ้มทุน', 'be', mLabel(month) + ' · บาท')}
       <div class="bars"><div>ยอดขายจริง</div><div class="track"><div class="bar end" style="left:0;width:${b.revenue / maxv * 100}%"></div></div><div class="val">${f0(b.revenue)}</div>
       <div>จุดคุ้มทุน</div><div class="track"><div class="bar lite" style="left:0;width:${(b.be || 0) / maxv * 100}%"></div></div><div class="val">${b.be == null ? 'ไม่มี' : f0(b.be)}</div>
       <div>ช่องทางอื่น (ไม่รวม CJ)</div><div class="track"><div class="bar" style="left:0;width:${b.revN / maxv * 100}%"></div></div><div class="val">${f0(b.revN)}</div>
-      <div>จุดคุ้มทุนถ้าไม่มี CJ</div><div class="track"><div class="bar lite" style="left:0;width:${Math.min(100, (b.beN || 0) / maxv * 100)}%"></div></div><div class="val">${b.beN == null ? 'ไม่มี' : f0(b.beN)}</div></div>
+      <div>จุดคุ้มทุนกรณีไม่มี CJ</div><div class="track"><div class="bar lite" style="left:0;width:${Math.min(100, (b.beN || 0) / maxv * 100)}%"></div></div><div class="val">${b.beN == null ? 'ไม่มี' : f0(b.beN)}</div></div>
       <div class="note">ช่องทางอื่นเหลือกำไร ${f2(b.cmrN * 100)} บาทจากยอดขายทุก 100 บาท ส่วน CJ เหลือ ${f2(b.cjRev ? b.cjCm / b.cjRev * 100 : 0)} บาท</div></div>
-    <div class="card">${H('จุดคุ้มทุนรายเดือน', 'beTable')}
-      <div class="tw"><table><thead><tr><th>เดือน</th><th class="r">ยอดขายจริง</th><th class="r">ค่าใช้จ่ายประจำ</th><th class="r">ขาย 100 บาท เหลือ</th><th class="r">จุดคุ้มทุน</th><th class="r">เกิน (ขาด)</th><th class="r">จุดคุ้มทุนถ้าไม่มี CJ</th><th class="r">ช่องทางอื่นขายได้</th></tr></thead><tbody>
+    <div class="card">${H('การวิเคราะห์จุดคุ้มทุนรายเดือน', 'beTable')}
+      <div class="tw"><table><thead><tr><th>เดือน</th><th class="r">ยอดขายจริง</th><th class="r">ค่าใช้จ่ายคงที่</th><th class="r">กำไรส่วนเกินต่อยอดขาย 100 บาท</th><th class="r">จุดคุ้มทุน</th><th class="r">สูงกว่า (ต่ำกว่า) จุดคุ้มทุน</th><th class="r">จุดคุ้มทุนกรณีไม่มี CJ</th><th class="r">ยอดขายช่องทางอื่น</th></tr></thead><tbody>
       ${all.map(x => `<tr${x.month === month ? ' class="hl"' : ''}><td>${mLabel(x.month)}</td><td class="r">${f0(x.revenue)}</td><td class="r">${f0(x.fixed)}</td><td class="r${cls(x.cmr)}">${f2(x.cmr * 100)}</td><td class="r">${x.be == null ? 'ไม่มี' : f0(x.be)}</td><td class="r${x.be == null || x.revenue < x.be ? ' neg' : ''}">${x.be == null ? '-' : f0(x.revenue - x.be)}</td><td class="r">${x.beN == null ? 'ไม่มี' : f0(x.beN)}</td><td class="r${x.beN == null || x.revN < x.beN ? ' neg' : ''}">${f0(x.revN)}</td></tr>`).join('')}
       </tbody></table></div></div>`;
   }
@@ -303,33 +303,33 @@
       act.push(x.sameMore == null ? 'ช่องทางอื่นขายแล้วยังไม่เหลือเงินไปจ่ายค่าใช้จ่ายประจำ <b>ต้องแก้ราคา ค่าโฆษณา หรือค่าส่งของช่องทางอื่นก่อน</b>' : `ถ้าจะเลิก ให้ช่องทางอื่นขายเพิ่มได้ <b>${f0(x.sameMore)} บาทต่อเดือน</b>${x.revN > 0 ? ` (เพิ่ม ${pc(x.sameMore / x.revN)})` : ''} ก่อน จึงจะได้กำไรเท่าเดิม`);
     } else {
       act.push(`<b>CJ ขาดทุนตั้งแต่ก่อนปันส่วนกลาง ${f0(-x.cj.contrib)} บาท</b> ถ้าไม่มี CJ ผลของเดือนนี้จะดีขึ้นเท่านี้`);
-      if (x.cj.qty > 0) act.push(`ถ้าจะขายต่อ ต้องได้เพิ่มเฉลี่ยอย่างน้อย <b>${f2(-x.cj.contrib / x.cj.qty)} บาทต่อชิ้น</b> จากการขึ้นราคา ลดค่าโปร หรือลดค่าขนส่ง ดูหน้า "ตั้งราคา CJ"`);
+      if (x.cj.qty > 0) act.push(`ถ้าจะขายต่อ ต้องได้เพิ่มเฉลี่ยอย่างน้อย <b>${f2(-x.cj.contrib / x.cj.qty)} บาทต่อชิ้น</b> จากการขึ้นราคา ลดค่าโปร หรือลดค่าขนส่ง ดูหน้า "การกำหนดราคาขาย CJ"`);
     }
     if (x.cj.revenue) act.push(`ค่าใช้จ่ายส่วนกลางที่ CJ รับไปตอนนี้ ${f0(x.cj.alloc)} บาท จะตกไปอยู่กับช่องทางอื่น ให้ดูว่ารายการไหน<b>ลดได้จริงเมื่อไม่มี CJ</b> เช่น พื้นที่โกดัง คนยกของ น้ำมัน แล้วกรอกในช่องด้านบน`);
     const worse = all.filter(r => r.diff < 0).length; if (all.length > 1) act.push(`อย่าตัดสินจากเดือนเดียว ใน ${all.length} เดือน มี ${worse} เดือนที่ตัด CJ แล้วกำไรลดลง และ ${all.filter(r => r.diff > 0).length} เดือนที่กำไรดีขึ้น`);
     return `
     ${lead(x.base.op < 0 ? 'warn' : 'ok', `${mLabel(month)}: ถ้าไม่มี CJ จะ${plWord(x.base.op)} ${f0(Math.abs(x.base.op))} บาท`, `ตอนนี้มี CJ ${plWord(x.now.op)} <b class="${x.now.op < 0 ? 'neg' : ''}">${f0(Math.abs(x.now.op))} บาท</b> ผลต่าง <b class="${x.diff < 0 ? 'neg' : ''}">${x.diff > 0 ? '+' : ''}${f0(x.diff)} บาท</b>${touched ? ` · ถ้าทำได้ตามที่กรอก จะ${plWord(x.plan.op)} <b class="${x.plan.op < 0 ? 'neg' : ''}">${f0(Math.abs(x.plan.op))} บาท</b>` : ''} · คิดแบบ ${modeName(cfg.promo.mode)}`)}
     <div class="kpis">
-      ${kpi('กำไรตอนนี้ (มี CJ)', 'op', f0(x.now.op), pc(x.now.revenue ? x.now.op / x.now.revenue : 0) + ' ของรายได้', { bad: x.now.op < 0 })}
-      ${kpi('กำไรถ้าไม่มี CJ', 'ncOp', f0(x.base.op), pc(x.base.revenue ? x.base.op / x.base.revenue : 0) + ' ของรายได้', { bad: x.base.op < 0 })}
-      ${kpi('ช่องทางอื่นต้องขายเพิ่ม ให้ไม่ขาดทุน', 'ncNeed', x.beMore == null ? 'ทำไม่ได้' : f0(x.beMore), x.beMore == null ? 'ขายแล้วไม่เหลือเงินจ่ายค่าใช้จ่ายประจำ' : x.beMore === 0 ? 'ไม่ต้องขายเพิ่ม' : 'บาทต่อเดือน จากที่ขายได้ ' + f0(x.revN), { bad: x.beMore == null || x.beMore > 0 })}
-      ${kpi('ต้องขายเพิ่ม ให้กำไรเท่าเดิม', 'ncNeed', x.sameMore == null ? 'ทำไม่ได้' : f0(x.sameMore), x.sameMore == null ? '' : 'บาทต่อเดือน', { bad: x.sameMore == null })}
+      ${kpi('กำไรปัจจุบัน (รวม CJ)', 'op', f0(x.now.op), pc(x.now.revenue ? x.now.op / x.now.revenue : 0) + ' ของรายได้', { bad: x.now.op < 0 })}
+      ${kpi('กำไรกรณีไม่มี CJ', 'ncOp', f0(x.base.op), pc(x.base.revenue ? x.base.op / x.base.revenue : 0) + ' ของรายได้', { bad: x.base.op < 0 })}
+      ${kpi('ยอดขายที่ต้องเพิ่มเพื่อถึงจุดคุ้มทุน', 'ncNeed', x.beMore == null ? 'ทำไม่ได้' : f0(x.beMore), x.beMore == null ? 'ขายแล้วไม่เหลือเงินจ่ายค่าใช้จ่ายประจำ' : x.beMore === 0 ? 'ไม่ต้องขายเพิ่ม' : 'บาทต่อเดือน จากที่ขายได้ ' + f0(x.revN), { bad: x.beMore == null || x.beMore > 0 })}
+      ${kpi('ยอดขายที่ต้องเพิ่มเพื่อรักษากำไรเดิม', 'ncNeed', x.sameMore == null ? 'ทำไม่ได้' : f0(x.sameMore), x.sameMore == null ? '' : 'บาทต่อเดือน', { bad: x.sameMore == null })}
     </div>
     <div class="grid g2">
-      <div class="card">${H('เทียบมี CJ กับไม่มี CJ', 'ncTable', mLabel(month) + ' · บาท · ยังไม่รวมตัวเลขที่กรอก')}
-        <div class="tw"><table><thead><tr><th>รายการ</th><th class="r">มี CJ (ตอนนี้)</th><th class="r">เปลี่ยนไป</th><th class="r">ไม่มี CJ</th></tr></thead><tbody>
+      <div class="card">${H('เปรียบเทียบผลการดำเนินงานกรณีมีและไม่มี CJ', 'ncTable', mLabel(month) + ' · บาท · ยังไม่รวมตัวเลขที่กรอก')}
+        <div class="tw"><table><thead><tr><th>รายการ</th><th class="r">กรณีปัจจุบัน (รวม CJ)</th><th class="r">ผลกระทบ</th><th class="r">กรณีไม่มี CJ</th></tr></thead><tbody>
         ${row('รายได้สุทธิ', 'revenue')}${row('ต้นทุนขาย', 'cogs')}${row('กำไรขั้นต้น', 'gp', 'hl')}${row('ค่าใช้จ่ายตรงของช่องทาง', 'direct')}${row('ค่าใช้จ่ายส่วนกลาง', 'shared')}${row('กำไรจากการดำเนินงาน', 'op', 'tot')}
         </tbody></table></div></div>
-      <div class="card">${H('ควรสั่งการอะไรต่อ', 'ncAct', 'สรุปจากตัวเลขเดือนนี้ ใช้ประกอบการตัดสินใจ')}<ol class="acts">${act.map(t => `<li>${t}</li>`).join('')}</ol></div>
+      <div class="card">${H('ข้อเสนอแนะเชิงบริหาร', 'ncAct', 'สรุปจากตัวเลขเดือนนี้ ใช้ประกอบการตัดสินใจ')}<ol class="acts">${act.map(t => `<li>${t}</li>`).join('')}</ol></div>
     </div>
-    <div class="card">${H('ถ้าไม่มี CJ รายเดือน', 'ncMonths', `${lossy ? `ถ้าไม่มี CJ จะขาดทุน ${lossy} จาก ${all.length} เดือน` : 'ถ้าไม่มี CJ ยังมีกำไรทุกเดือน'}${touched ? ' · คอลัมน์ "ตามที่กรอก" ใช้ตัวเลขเดียวกันทุกเดือน' : ''}`)}
-      <div class="tw"><table><thead><tr><th>เดือน</th><th class="r">รายได้รวม</th><th class="r">สัดส่วน CJ</th><th class="r">กำไร มี CJ</th><th class="r">กำไร ไม่มี CJ</th><th class="r">ผลต่าง</th>${touched ? '<th class="r">ไม่มี CJ ตามที่กรอก</th>' : ''}<th class="r">ต้องขายเพิ่ม ให้ไม่ขาดทุน</th></tr></thead><tbody>
+    <div class="card">${H('ผลการจำลองกรณีไม่มี CJ รายเดือน', 'ncMonths', `${lossy ? `ถ้าไม่มี CJ จะขาดทุน ${lossy} จาก ${all.length} เดือน` : 'ถ้าไม่มี CJ ยังมีกำไรทุกเดือน'}${touched ? ' · คอลัมน์ "ตามที่กรอก" ใช้ตัวเลขเดียวกันทุกเดือน' : ''}`)}
+      <div class="tw"><table><thead><tr><th>เดือน</th><th class="r">รายได้รวม</th><th class="r">สัดส่วน CJ</th><th class="r">กำไรกรณีปัจจุบัน</th><th class="r">กำไรกรณีไม่มี CJ</th><th class="r">ผลต่าง</th>${touched ? '<th class="r">กำไรตามสมมติฐาน</th>' : ''}<th class="r">ยอดขายที่ต้องเพิ่มเพื่อคุ้มทุน</th></tr></thead><tbody>
       ${all.map(r => `<tr${r.month === month ? ' class="hl"' : ''}><td>${mLabel(r.month)}${noFile(r) ? ' <sup class="neg">*</sup>' : ''}</td><td class="r">${f0(r.now.revenue)}</td><td class="r">${pc(r.cj.share)}</td>${td(r.now.op)}${td(r.base.op)}${td(r.diff)}${touched ? td(r.plan.op) : ''}<td class="r">${r.beMore == null ? 'ทำไม่ได้' : f0(r.beMore)}</td></tr>`).join('')}
       <tr class="tot"><td>รวม ${all.length} เดือน</td><td class="r">${f0(S(r => r.now.revenue))}</td><td class="r">${pc(S(r => r.now.revenue) ? S(r => r.cj.revenue) / S(r => r.now.revenue) : 0)}</td>${td(S(r => r.now.op))}${td(S(r => r.base.op))}${td(S(r => r.diff))}${touched ? td(S(r => r.plan.op)) : ''}<td></td></tr>
       </tbody></table></div>${all.some(noFile) ? '<p class="warnline"><b>*</b> เดือนนี้ไม่มีไฟล์รายจ่ายอื่นหรือไฟล์ค่าขนส่งรายบิล กำไรจึงสูงกว่าความจริง</p>' : ''}</div>`;
   }
   function vNoCJ() {
-    return `<div class="card">${H('ลองกรอก: ถ้าไม่มี CJ แล้วปรับอะไรได้บ้าง', 'ncInputs', 'ใส่ 0 ทั้งสองช่อง = ตัด CJ ออกเฉย ๆ ไม่ปรับอะไรเลย')}
+    return `<div class="card">${H('สมมติฐานการจำลองสถานการณ์', 'ncInputs', 'ใส่ 0 ทั้งสองช่อง = ตัด CJ ออกเฉย ๆ ไม่ปรับอะไรเลย')}
       <div class="form"><label>ลดค่าใช้จ่ายส่วนกลางได้ (บาทต่อเดือน)<input type="number" min="0" step="any" data-nc="save" value="${nc.save}"></label><label>ช่องทางอื่นขายเพิ่มขึ้น (%)<input type="number" step="any" data-nc="grow" value="${nc.grow}"></label></div></div>
       <div id="ncOut">${ncOut()}</div>`;
   }
@@ -338,6 +338,11 @@
   let xView = 'grp', xCh = ''; const xOpen = new Set();
   const FLAG = { miss: ['warn', 'น่าจะขาด'], ask: ['warn', 'ควรถาม'], low: ['warn', 'ต่ำผิดปกติ'], high: ['', 'สูงผิดปกติ'], 'new': ['', 'รายการใหม่'] };
   const flagTag = r => r.flag ? `<span class="tag ${FLAG[r.flag][0]}" title="${esc(r.why)}">${FLAG[r.flag][1]}</span>` : '';
+  /* Flag: r = แดง ต้องตรวจทันที, y = เหลือง ต้องสอบถาม, b = ฟ้า เดือนก่อนหน้าผิดปกติ */
+  const FG = { r: 'แดง', y: 'เหลือง', b: 'ฟ้า' }, FGL = { r: 'ต้องตรวจทันที', y: 'ต้องสอบถาม', b: 'เดือนก่อนหน้าผิดปกติ' };
+  const flagT = t => { const o = t.odd.find(x => x.m === month); if (!t.st) return o && o.w === 'ไม่มี' ? 'r' : ''; return ['ไม่มียอด', 'ขาดงวด'].includes(t.st) || (o && o.w === 'ไม่มี') ? 'r' : t.look || t.st === 'ใหม่' || o ? 'y' : t.odd.some(x => x.m < month) ? 'b' : ''; };
+  const flagI = r => { const n = r.note || '', must = n.startsWith('ต้องตรวจ'); return must && (r.flag === 'miss' || /ไม่มียอด|งวด/.test(n)) ? 'r' : must || r.flag === 'miss' ? 'y' : ''; };
+  const flagTx = k => k ? `<span class="fg ${k}">⚑ ${FG[k]}</span>` : '';
   function vExp() {
     const X = E.expenseMatrix(model, cfg, month), ms = X.months, ok = X.hasFile(month), chs = [...new Set(X.rows.map(r => r.channel))].sort();
     if (xCh && !chs.includes(xCh)) xCh = '';
@@ -346,27 +351,30 @@
     const at = (a, m) => a.reduce((s, r) => s + (r.m[m] ? r.m[m].amt : 0), 0), dash = '<span class="muted">-</span>', nw = m => m === month ? ' now' : '';
     const cells = a => ms.map(m => { const v = at(a, m); return `<td class="r${nw(m)}">${v ? f0(v) : dash}</td>`; }).join('');
     const cell = (r, m) => { const c = r.m[m]; if (!c) { const gap = m === month && isBad.has(r); return `<td class="r${nw(m)}${gap ? ' gap' : ''}">${gap ? 'ไม่มี' : dash}</td>`; } return `<td class="r${nw(m)}" title="${esc(c.names.join('\n'))}">${f0(c.amt)}${c.n > 1 ? `<div class="muted sm">${c.n} รายการ</div>` : ''}</td>`; };
-    const item = r => `<tr><td class="ind2">${esc(r.name)}<div class="muted sm">${esc(r.channel)}</div></td>${ms.map(m => cell(r, m)).join('')}<td>${flagTag(r)}</td></tr>`;
+    const item = r => `<tr><td class="ind2">${esc(r.name)}<div class="muted sm">${esc(r.channel)}</div></td>${ms.map(m => cell(r, m)).join('')}<td>${flagTx(flagI(r))}</td><td>${flagTag(r)}</td></tr>`;
     const subRow = s => { const q = s.rows.filter(keep); if (!q.length) return ''; const k = q.filter(r => isBad.has(r)).length;
-      return `<tr class="subh"><td class="ind">${esc(s.sub)}</td>${cells(q)}<td>${xView === 'sub' && k ? `<span class="tag warn">ต้องตรวจ ${k}</span>` : ''}</td></tr>${xView === 'sub' ? '' : q.map(item).join('')}`; };
+      return `<tr class="subh"><td class="ind">${esc(s.sub)}</td>${cells(q)}<td></td><td>${xView === 'sub' && k ? `<span class="tag warn">ต้องตรวจ ${k}</span>` : ''}</td></tr>${xView === 'sub' ? '' : q.map(item).join('')}`; };
     const oddTx = t => t.odd.map(o => `${o.w} ${mShort(o.m)}`).join(', ');
+    const tCells = (q, t) => xCh ? cells(q) : ms.map(m => { const v = at(q, m), o = t.odd.find(x => x.m === m), k = o ? (o.w === 'ไม่มี' ? ' fr' : ' fy') : ''; return `<td class="r${nw(m)}${k}">${v ? f0(v) : o && o.w === 'ไม่มี' ? 'ไม่มี' : dash}</td>`; }).join('');
     const topicRow = t => { const q = t.rows.filter(inC); if (!q.length) return ''; const k = t.big + '|' + t.topic, op = xOpen.has(k);
-      return `<tr class="subh"><td class="ind"><button class="xo" data-xo="${esc(k)}" aria-expanded="${op}">${op ? '−' : '+'} ${esc(t.topic)}</button></td>${cells(q)}<td>${xCh ? '' : t.look ? `<span class="tag warn">${t.st}</span>` : `<span class="muted">${t.st}</span>`}</td><td class="sm">${xCh ? '' : oddTx(t)}</td></tr>${op ? q.map(r => item(r).replace(/<\/tr>$/, `<td class="sm muted">${esc(r.note)}</td></tr>`)).join('') : ''}`; };
-    const GS = E.expenseGroups(X, month), grpBody = xView !== 'grp' ? '' : GS.map(g => { const rs = g.topics.flatMap(t => t.rows).filter(inC), k = g.topics.filter(t => t.look).length; return rs.length ? `<tr class="grp"><td>${esc(g.big)}</td>${cells(rs)}<td>${!xCh && k ? `ต้องดู ${k} เรื่อง` : ''}</td><td></td></tr>${g.topics.map(topicRow).join('')}` : ''; }).join('');
-    const body = xView === 'grp' ? grpBody : X.groups.map(g => { const rs = g.rows.filter(keep); return rs.length ? `<tr class="grp"><td>${esc(g.main)}</td>${cells(rs)}<td></td></tr>${g.subs.map(subRow).join('')}` : ''; }).join('');
+      return `<tr class="subh"><td class="ind"><button class="xo" data-xo="${esc(k)}" aria-expanded="${op}">${op ? '−' : '+'} ${esc(t.topic)}</button></td>${tCells(q, t)}<td>${xCh ? '' : flagTx(flagT(t))}</td><td>${xCh ? '' : t.look ? `<span class="tag warn">${t.st}</span>` : `<span class="muted">${t.st}</span>`}</td><td class="sm">${xCh ? '' : oddTx(t)}</td></tr>${op ? q.map(r => item(r).replace(/<\/tr>$/, `<td class="sm muted">${esc(r.note)}</td></tr>`)).join('') : ''}`; };
+    const GS = E.expenseGroups(X, month), grpBody = xView !== 'grp' ? '' : GS.map(g => { const rs = g.topics.flatMap(t => t.rows).filter(inC), k = g.topics.filter(t => t.look).length; return rs.length ? `<tr class="grp"><td>${esc(g.big)}</td>${cells(rs)}<td></td><td>${!xCh && k ? `ต้องดู ${k} เรื่อง` : ''}</td><td></td></tr>${g.topics.map(topicRow).join('')}` : ''; }).join('');
+    const body = xView === 'grp' ? grpBody : X.groups.map(g => { const rs = g.rows.filter(keep); return rs.length ? `<tr class="grp"><td>${esc(g.main)}</td>${cells(rs)}<td></td><td></td></tr>${g.subs.map(subRow).join('')}` : ''; }).join('');
+    const fgN = xView !== 'grp' || xCh ? null : GS.flatMap(g => g.topics).filter(t => t.rows.length).map(flagT).reduce((a, k) => (k && (a[k] = (a[k] || 0) + 1), a), {});
+    const fgBar = fgN ? `<div class="fgs">${['r', 'y', 'b'].map(k => `<span>${flagTx(k)} ${FGL[k]} ${fgN[k] || 0} หมวด</span>`).join('')}</div>` : '';
     const B = (k, l) => `<button data-xv="${k}" aria-pressed="${xView === k}">${l}</button>`, vs = X.prior.map(mLabel).join(', ');
     return `
     ${!ok ? lead('warn', `${mLabel(month)}: ยังไม่มีไฟล์รายจ่ายอื่น`, 'จึงยังตรวจไม่ได้ว่าคีย์ครบหรือไม่') : X.prior.length < 2 ? lead('info', `${mLabel(month)}: ยังเทียบไม่ได้เต็มที่`, 'ต้องมีข้อมูลค่าใช้จ่ายก่อนหน้าอย่างน้อย 2 เดือน') : lead(bad.length ? 'warn' : 'ok', `${mLabel(month)}: ${bad.length ? `มี ${bad.length} รายการที่ต้องตรวจว่าคีย์ครบไหม` : 'ไม่พบรายการประจำที่หายไป'}`, `${bad.length ? `น่าจะขาด <b>${miss.length} รายการ</b> และควรถามหรือดูยอดอีก ${bad.length - miss.length} รายการ · ` : ''}เทียบกับ ${vs}`)}
-    ${ok && bad.length ? `<div class="card">${H('รายการที่ต้องตรวจ', 'xCheck', 'เรียงจากน่าจะขาดก่อน · ยอดไม่รวม VAT')}
-      <div class="tw"><table><thead><tr><th>รายการ</th><th>ช่องทาง</th><th>สถานะ</th><th>เหตุผล</th><th class="r">ล่าสุดที่มี</th><th class="r">ยอดครั้งล่าสุด</th><th class="r">เดือนนี้</th></tr></thead><tbody>
-      ${bad.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.channel)}</td><td>${flagTag(r)}</td><td>${esc(r.why)}</td><td class="r">${mLabel(r.lastMonth)}</td><td class="r">${r.last ? f0(r.last.amt) : ''}</td><td class="r${r.m[month] ? '' : ' neg'}">${r.m[month] ? f0(r.m[month].amt) : 'ไม่มี'}</td></tr>`).join('')}
-      </tbody></table></div><p class="sub" style="margin:10px 0 0">ระบบเทียบจากชื่อรายการ ถ้าเดือนนี้ใช้ชื่อต่างจากเดิมอาจขึ้นว่าขาดทั้งที่คีย์แล้ว และบิลใหม่ที่ไม่เคยมีมาก่อนระบบจะไม่รู้</p></div>` : ''}
-    <div class="card">${H('ตารางเทียบค่าใช้จ่ายรายเดือน', 'xTable', 'บาท · ไม่รวม VAT · ยอดตามที่คีย์จริง รวมภาษีและสินทรัพย์ที่ไม่นับในกำไรขาดทุน')}
+    <div class="card">${H('การวิเคราะห์ค่าใช้จ่ายเปรียบเทียบรายเดือน', 'xTable', 'บาท · ไม่รวม VAT · ยอดตามที่คีย์จริง รวมภาษีและสินทรัพย์ที่ไม่นับในกำไรขาดทุน')}
       <div class="row" style="margin-bottom:12px"><div class="seg dark" role="group" aria-label="มุมมอง">${B('grp', 'จัดกลุ่ม')}${B('item', 'ทุกรายการ')}${B('sub', 'สรุปตามหมวด')}${B('check', 'เฉพาะที่ต้องตรวจ')}</div><label class="muted">ช่องทาง <select id="xCh" style="margin-left:6px"><option value="">ทั้งหมด</option>${chs.map(c => `<option${c === xCh ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label></div>
-      <div class="tw xt"><table class="exp"><thead><tr><th>กลุ่ม / หมวด / รายการ</th>${ms.map(m => `<th class="r">${mLabel(m)}${X.hasFile(m) ? '' : ' *'}</th>`).join('')}<th>สถานะ ${mShort(month)}</th>${xView === 'grp' ? '<th>ตรวจสอบรายการผิดปกติ</th>' : ''}</tr></thead><tbody>
-      ${body || `<tr><td colspan="${ms.length + 3}" class="muted">ไม่มีรายการ</td></tr>`}
-      <tr class="tot"><td>รวม${xView === 'check' ? 'ที่แสดง' : ''}</td>${cells(shown)}<td></td>${xView === 'grp' ? '<td></td>' : ''}</tr></tbody></table></div>
-      ${ms.some(m => !X.hasFile(m)) ? '<p class="warnline"><b>*</b> เดือนที่ไม่มีไฟล์รายจ่ายอื่น ไม่นำมาใช้เทียบ</p>' : ''}</div>`;
+      ${fgBar}<div class="tw xt"><table class="exp"><thead><tr><th>ประเภท / หมวด / รายการค่าใช้จ่าย</th>${ms.map(m => `<th class="r">${mLabel(m)}${X.hasFile(m) ? '' : ' *'}</th>`).join('')}<th>Flag</th><th>สถานะ ${mShort(month)}</th>${xView === 'grp' ? '<th>ผลการสอบทานความผิดปกติ</th>' : ''}</tr></thead><tbody>
+      ${body || `<tr><td colspan="${ms.length + (xView === 'grp' ? 4 : 3)}" class="muted">ไม่มีรายการ</td></tr>`}
+      <tr class="tot"><td>รวม${xView === 'check' ? 'ที่แสดง' : ''}</td>${cells(shown)}<td></td><td></td>${xView === 'grp' ? '<td></td>' : ''}</tr></tbody></table></div>
+      ${ms.some(m => !X.hasFile(m)) ? '<p class="warnline"><b>*</b> เดือนที่ไม่มีไฟล์รายจ่ายอื่น ไม่นำมาใช้เทียบ</p>' : ''}</div>
+    ${ok && bad.length ? `<div class="card">${H('รายการที่ต้องสอบทาน', 'xCheck', 'เรียงจากน่าจะขาดก่อน · ยอดไม่รวม VAT')}
+      <div class="tw"><table><thead><tr><th>รายการ</th><th>ช่องทางจำหน่าย</th><th>Flag</th><th>สถานะ</th><th>ข้อสังเกต</th><th class="r">เดือนล่าสุดที่พบรายการ</th><th class="r">จำนวนเงินครั้งล่าสุด</th><th class="r">เดือนปัจจุบัน</th></tr></thead><tbody>
+      ${bad.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.channel)}</td><td>${flagTx(flagI(r))}</td><td>${flagTag(r)}</td><td>${esc(r.why)}</td><td class="r">${mLabel(r.lastMonth)}</td><td class="r">${r.last ? f0(r.last.amt) : ''}</td><td class="r${r.m[month] ? '' : ' neg'}">${r.m[month] ? f0(r.m[month].amt) : 'ไม่มี'}</td></tr>`).join('')}
+      </tbody></table></div><p class="sub" style="margin:10px 0 0">ระบบเทียบจากชื่อรายการ ถ้าเดือนนี้ใช้ชื่อต่างจากเดิมอาจขึ้นว่าขาดทั้งที่คีย์แล้ว และบิลใหม่ที่ไม่เคยมีมาก่อนระบบจะไม่รู้</p></div>` : ''}`;
   }
 
   /* ---------- ช่องทางอื่น ---------- */
@@ -381,16 +389,16 @@
     const best = cur.filter(x => x.revenue > 20000).sort((a, b) => b.contribPct - a.contribPct)[0];
     return `
     ${lead('info', `ช่องทางที่ไม่ใช่ CJ · ${mLabel(month)}`, `ขายรวม <b>${f0(tot.revenue)} บาท</b>${pm ? ' ' + arrow(totOf(month), totOf(pm)) + ' จากเดือนก่อน' : ''} เหลือกำไรหลังค่าใช้จ่ายตรง <b>${pc(tot.revenue ? tot.contrib / tot.revenue : 0)}</b> ของยอดขาย${best ? ` ช่องทางที่เหลือกำไรต่อยอดขายสูงสุดคือ <b>${esc(best.c)}</b> (${pc(best.contribPct)})` : ''}`)}
-    <div class="card">${H('ยอดขายรวมของช่องทางอื่น', 'chRev', 'บาท')}${cols(ms.map(m => ({ label: mShort(m), value: totOf(m), hot: m === month })), f0)}</div>
-    <div class="card">${H('ยอดขายรายเดือนของแต่ละช่องทาง', 'chRev', 'บาท · คอลัมน์ "เพิ่ม (ลด)" เทียบกับเดือนก่อนหน้า')}
+    <div class="card">${H('ยอดขายรวมช่องทางอื่น', 'chRev', 'บาท')}${cols(ms.map(m => ({ label: mShort(m), value: totOf(m), hot: m === month })), f0)}</div>
+    <div class="card">${H('ยอดขายรายเดือนจำแนกตามช่องทาง', 'chRev', 'บาท · คอลัมน์ "เพิ่ม (ลด)" เทียบกับเดือนก่อนหน้า')}
       <div class="tw"><table class="trend"><thead>
-        <tr><th rowspan="2">ช่องทาง</th>${ms.map((m, i) => `<th class="r mh"${i ? ' colspan="3"' : ''}>${mLabel(m)}</th>`).join('')}</tr>
-        <tr>${ms.map((m, i) => '<th class="r">บาท</th>' + (i ? '<th class="r pct">เพิ่ม (ลด)</th><th class="r pct">%</th>' : '')).join('')}</tr></thead><tbody>
+        <tr><th rowspan="2">ช่องทางจำหน่าย</th>${ms.map((m, i) => `<th class="r mh"${i ? ' colspan="3"' : ''}>${mLabel(m)}</th>`).join('')}</tr>
+        <tr>${ms.map((m, i) => '<th class="r">บาท</th>' + (i ? '<th class="r pct">เพิ่มขึ้น (ลดลง)</th><th class="r pct">%</th>' : '')).join('')}</tr></thead><tbody>
       ${rows.map(r => `<tr><td>${esc(r.c)}</td>${ms.map((m, i) => chg((r.d[m] || {}).revenue || 0, i ? (r.d[ms[i - 1]] || {}).revenue || 0 : null)).join('')}</tr>`).join('')}
       <tr class="tot"><td>รวมช่องทางอื่น</td>${ms.map((m, i) => chg(totOf(m), i ? totOf(ms[i - 1]) : null)).join('')}</tr>
       </tbody></table></div></div>
-    <div class="card">${H('ค่าโฆษณาและกำไรของแต่ละช่องทาง', 'chDetail', mLabel(month))}
-      <div class="tw"><table><thead><tr><th>ช่องทาง</th><th class="r">ยอดขาย</th><th class="r">กำไรขั้นต้น %</th><th class="r">ค่าโฆษณา</th><th class="r">ค่าโฆษณาต่อยอดขาย</th><th class="r">ค่าขนส่งและอื่น ๆ</th><th class="r">กำไรหลังค่าใช้จ่ายตรง</th><th class="r">%</th></tr></thead><tbody>
+    <div class="card">${H('ประสิทธิภาพค่าโฆษณาและกำไรรายช่องทาง', 'chDetail', mLabel(month))}
+      <div class="tw"><table><thead><tr><th>ช่องทางจำหน่าย</th><th class="r">ยอดขาย</th><th class="r">อัตรากำไรขั้นต้น (%)</th><th class="r">ค่าโฆษณา</th><th class="r">อัตราค่าโฆษณาต่อยอดขาย (%)</th><th class="r">ค่าขนส่งและค่าใช้จ่ายอื่น</th><th class="r">กำไรหลังค่าใช้จ่ายทางตรง</th><th class="r">%</th></tr></thead><tbody>
       ${cur.map(x => `<tr><td>${esc(x.c)}${chMark(x.c)}</td><td class="r">${f0(x.revenue)}</td><td class="r">${pc(x.gm)}</td><td class="r">${x.ads ? f0(x.ads) : ''}</td><td class="r${x.revenue && x.ads / x.revenue > 0.2 ? ' neg' : ''}">${x.ads && x.revenue ? pc(x.ads / x.revenue) : ''}</td><td class="r">${x.ship ? f0(x.ship) : ''}</td><td class="r${cls(x.contrib)}">${f0(x.contrib)}</td><td class="r${cls(x.contrib)}">${pc(x.contribPct)}</td></tr>`).join('')}
       <tr class="tot"><td>รวม</td><td class="r">${f0(tot.revenue)}</td><td></td><td class="r">${f0(tot.ads)}</td><td class="r">${pc(tot.revenue ? tot.ads / tot.revenue : 0)}</td><td class="r">${f0(tot.ship)}</td><td class="r">${f0(tot.contrib)}</td><td class="r">${pc(tot.revenue ? tot.contrib / tot.revenue : 0)}</td></tr>
       </tbody></table></div>
@@ -405,7 +413,7 @@
     const edited = Object.keys(cfg.fc).length > 0;
     return `
     ${lead(F.min.close < 0 ? 'warn' : 'ok', F.min.close < 0 ? `ประมาณการ: เงินสดจะติดลบใน ${mLabel(F.min.month)}` : `ประมาณการ: เงินสดพอตลอด 3 เดือนข้างหน้า`, `เริ่มจากเงินสด <b>${f0(a.open)} บาท</b> ณ สิ้น ${mLabel(F.last)} ${R.map(r => `${mShort(r.month)} เหลือ <b class="${r.close < 0 ? 'neg' : ''}">${f0(r.close)}</b>`).join(' · ')} บาท${F.min.close < 0 ? ` ต้องเตรียมเงินเพิ่มอย่างน้อย <b class="neg">${f0(-F.min.close)} บาท</b>` : ''}${a.open === 0 ? ' · ยังไม่ได้ใส่เงินสดต้นงวด ตัวเลขนี้จึงเป็นเงินสดที่เพิ่มขึ้นหรือลดลงสะสม' : ''}`)}
-    <div class="card">${H('ประมาณการเงินสด 3 เดือนข้างหน้า', 'fc', 'บาท · เงินสดคงเหลือปลายเดือน')}
+    <div class="card">${H('ประมาณการกระแสเงินสดล่วงหน้า 3 เดือน', 'fc', 'บาท · เงินสดคงเหลือปลายเดือน')}
       ${cols(R.map(r => ({ label: mLabel(r.month), value: r.close })), f0)}
       <div class="tw" style="margin-top:16px"><table><thead><tr><th>รายการ</th>${R.map(r => `<th class="r">${mLabel(r.month)}</th>`).join('')}</tr></thead><tbody>
       ${line('เงินสดต้นเดือน', r => r.open)}
@@ -419,7 +427,7 @@
       ${line('เงินสดสุทธิของเดือน', r => r.net, 'tot')}
       ${line('เงินสดปลายเดือน', r => r.close, 'hl')}
       </tbody></table></div></div>
-    <div class="card">${H('สมมติฐานของประมาณการ', 'fcInputs', 'ต่อเดือน · แก้ได้ทุกช่อง' + (edited ? ' · ช่องที่แก้เองมีกรอบสีเข้ม' : ''))}
+    <div class="card">${H('สมมติฐานที่ใช้ในการประมาณการ', 'fcInputs', 'ต่อเดือน · แก้ได้ทุกช่อง' + (edited ? ' · ช่องที่แก้เองมีกรอบสีเข้ม' : ''))}
       <div class="form">${inp('open', `เงินสดในบัญชี ณ สิ้น ${mShort(F.last)} (บาท)`)}${inp('cjSales', 'ยอดขาย CJ ต่อเดือน ไม่รวม VAT')}${inp('otherSales', 'ยอดขายช่องทางอื่นต่อเดือน')}${inp('buy', 'จ่ายค่าสินค้าและค่านำเข้าต่อเดือน')}${inp('exp', 'จ่ายค่าใช้จ่ายอื่นต่อเดือน')}${inp('promo', 'ค่าโปรที่คาดว่า CJ จะหักเพิ่มต่อเดือน')}</div>
       ${edited ? '<div style="margin-top:10px"><button class="btn g sm" id="fcReset">กลับไปใช้ค่าตั้งต้น</button></div>' : ''}
       <div class="note">ค่าตั้งต้น: ยอดขาย CJ ใช้ค่าเฉลี่ยของเดือนที่ไม่มีบิลโปร 1 แถม 1 · ช่องทางอื่นและรายจ่ายใช้ค่าเฉลี่ย 3 เดือนล่าสุด · ยอดขาย CJ ที่คาดการณ์จะได้เงินหลังเครดิต ${cfg.cjCreditDays} วัน (รวม VAT 7%) และถูกหักตามสัญญา ${cfg.tta.cs + cfg.tta.ns + cfg.tta.dc}% ในเดือนถัดจากเดือนที่ขาย · รายจ่ายที่มีกำหนดจ่ายอยู่แล้วนับเป็นส่วนหนึ่งของยอดต่อเดือน ไม่บวกซ้ำ · ยังไม่รวม VAT ที่ต้องนำส่ง ภาษีเงินได้ และเงินกู้${N.fc ? '<br>' + esc(N.fc) : ''}</div></div>`;
@@ -433,13 +441,13 @@
     return `
     ${lead('info', `เงินจาก CJ เข้าช้ากว่ายอดขาย ${cfg.cjCreditDays} วัน`, `ณ สิ้น ${mLabel(month)} CJ ยังค้างจ่าย <b>${f0(C.cjOpen)} บาท</b> แต่มีรายการที่รู้แล้วว่าจะถูกหัก <b>${f0(C.cjOpenDeduct)} บาท</b> เหลือที่คาดว่าจะเข้าบัญชีจริง <b>${f0(C.cjOpen - C.cjOpenDeduct)} บาท</b> ${C.dueMonths.length ? 'ในช่วง ' + C.dueMonths.map(mShort).join(' ') : ''} ขณะที่เดือน ${mShort(month)} จ่ายค่าสินค้าและค่านำเข้า <b>${f0((R.find(r => r.month === month) || {}).buy)} บาท</b>`)}
     <div class="kpis">
-      ${kpi('CJ ค้างจ่าย ณ สิ้น ' + mShort(month), 'cashOpenCj', f0(C.cjOpen), 'ยอดตามใบกำกับ รวม VAT', { big: 1 })}
-      ${kpi('ที่รู้แล้วว่าจะถูกหัก', 'cashOpenCj', f0(C.cjOpenDeduct), 'ค่าโปรและส่วนที่หักตามสัญญา', { bad: C.cjOpenDeduct > C.cjOpen * 0.2 })}
-      ${kpi('คาดว่าเข้าบัญชีจริง', 'cashCj', f0(C.cjOpen - C.cjOpenDeduct), pc(C.cjOpen ? (C.cjOpen - C.cjOpenDeduct) / C.cjOpen : 0) + ' ของยอดใบกำกับ')}
+      ${kpi('ลูกหนี้การค้า CJ ณ สิ้นเดือน ' + mShort(month), 'cashOpenCj', f0(C.cjOpen), 'ยอดตามใบกำกับ รวม VAT', { big: 1 })}
+      ${kpi('รายการหักที่ทราบแล้ว', 'cashOpenCj', f0(C.cjOpenDeduct), 'ค่าโปรและส่วนที่หักตามสัญญา', { bad: C.cjOpenDeduct > C.cjOpen * 0.2 })}
+      ${kpi('ประมาณการเงินรับสุทธิ', 'cashCj', f0(C.cjOpen - C.cjOpenDeduct), pc(C.cjOpen ? (C.cjOpen - C.cjOpenDeduct) / C.cjOpen : 0) + ' ของยอดใบกำกับ')}
     </div>
-    <div class="card">${H('เงินสดสุทธิรายเดือน', 'cash', 'บาท · เงินเข้า ลบ เงินออก')}
+    <div class="card">${H('กระแสเงินสดสุทธิรายเดือน', 'cash', 'บาท · เงินเข้า ลบ เงินออก')}
       ${cols(R.map(r => ({ label: mShort(r.month) + mk(r), value: r.net, hot: r.month === month })), f0)}</div>
-    <div class="card">${H('เงินเข้า เงินออก รายเดือน', 'cashTable', `เครดิต CJ ${cfg.cjCreditDays} วัน`)}
+    <div class="card">${H('กระแสเงินสดรับและจ่ายรายเดือน', 'cashTable', `เครดิต CJ ${cfg.cjCreditDays} วัน`)}
       <div class="tw"><table class="cash"><thead><tr><th>รายการ</th>${R.map(r => `<th class="r">${mLabel(r.month)}${mk(r)}</th>`).join('')}</tr></thead><tbody>
       ${line('ใบกำกับ CJ ที่ครบกำหนด', r => r.cjIn)}
       ${line('หัก ส่วนที่ CJ หักก่อนจ่าย', r => -r.cjDeduct)}
@@ -471,13 +479,13 @@
     return `
     ${lead(x.now < 0 ? 'warn' : 'ok', x.now < 0 ? `ราคา ${f2(p.price)} บาท ขาดทุนถุงละ ${f2(-x.now)} บาท` : `ราคา ${f2(p.price)} บาท เหลือกำไรถุงละ ${f2(x.now)} บาท`, `ถ้าค่าโปรอยู่ที่ <b>${f2(p.promo)} บาทต่อถุง</b> ต้องขายให้ CJ อย่างน้อย <b>${pv(x.be)} บาท</b> จึงจะเท่าทุน และถ้าต้องการกำไร ${p.target}% ต้องตั้ง <b>${pv(x.target)} บาท</b>`)}
     <div class="kpis">
-      ${kpi('ราคาเท่าทุน รวมส่วนกลาง', 'prBe', pv(x.be), 'บาทต่อถุง ไม่รวม VAT', { big: 1, bad: x.be == null || x.be > p.price })}
+      ${kpi('ราคาคุ้มทุน รวมค่าใช้จ่ายส่วนกลาง', 'prBe', pv(x.be), 'บาทต่อถุง ไม่รวม VAT', { big: 1, bad: x.be == null || x.be > p.price })}
       ${kpi(`ราคาที่ได้กำไร ${p.target}%`, 'prTarget', pv(x.target), 'บาทต่อถุง ไม่รวม VAT', { big: 1 })}
-      ${kpi('ราคาต่ำสุด ก่อนส่วนกลาง', 'prMin', pv(x.min), 'ต่ำกว่านี้ขาดทุนทุกถุง')}
-      ${kpi('กำไรต่อถุงที่ราคาปัจจุบัน', 'prNow', f2(x.now), pc(p.price ? x.now / p.price : 0) + ' ของราคาขาย', { bad: x.now < 0 })}
+      ${kpi('ราคาขั้นต่ำ ก่อนค่าใช้จ่ายส่วนกลาง', 'prMin', pv(x.min), 'ต่ำกว่านี้ขาดทุนทุกถุง')}
+      ${kpi('กำไรต่อหน่วย ณ ราคาปัจจุบัน', 'prNow', f2(x.now), pc(p.price ? x.now / p.price : 0) + ' ของราคาขาย', { bad: x.now < 0 })}
     </div>
-    <div class="card">${H('ค่าโปรเปลี่ยน ราคาต้องเปลี่ยนเท่าไร', 'prScen', `ราคาปัจจุบัน ${f2(p.price)} บาทต่อถุง`)}
-      <div class="tw"><table><thead><tr><th>ค่าโปรต่อถุง</th><th class="r">ราคาเท่าทุน</th><th class="r">ราคาที่ได้กำไร ${p.target}%</th><th class="r">กำไรต่อถุงที่ราคาปัจจุบัน</th><th class="r">กำไรต่อถุงที่ราคาใหม่ ${f2(p.newPrice)}</th><th class="r">ต้องขึ้นราคาอีก</th></tr></thead><tbody>
+    <div class="card">${H('การวิเคราะห์ความอ่อนไหวของราคาต่อค่าส่งเสริมการขาย', 'prScen', `ราคาปัจจุบัน ${f2(p.price)} บาทต่อถุง`)}
+      <div class="tw"><table><thead><tr><th>ค่าส่งเสริมการขายต่อหน่วย</th><th class="r">ราคาคุ้มทุน</th><th class="r">ราคาที่ได้กำไร ${p.target}%</th><th class="r">กำไรต่อหน่วย ณ ราคาปัจจุบัน</th><th class="r">กำไรต่อถุงที่ราคาใหม่ ${f2(p.newPrice)}</th><th class="r">ส่วนราคาที่ต้องปรับเพิ่ม</th></tr></thead><tbody>
       ${list.map(v => { const y = prCalc(p, v), lab = v === 0 ? 'ไม่มีโปร' : f2(v) + ' บาท' + (v === p.actual && v ? ' (บิลจริงเดือนนี้)' : v === cfg.promo.rate ? ' (ที่สำนักงานตั้งไว้)' : ''); return `<tr${v === p.promo ? ' class="hl"' : ''}><td>${lab}</td><td class="r">${pv(y.be)}</td><td class="r">${pv(y.target)}</td><td class="r${cls(y.now)}">${f2(y.now)}</td><td class="r${cls(y.at)}">${f2(y.at)}</td><td class="r">${y.be != null && y.be > p.price ? f2(y.be - p.price) : '-'}</td></tr>`; }).join('')}
       </tbody></table></div>
       <div class="note">${N.price ? esc(N.price) + '<br>' : ''}ราคาเท่าทุน = (ต้นทุนสินค้า + ขนส่ง + ค่าโปร + ค่าปรับอื่น) หารด้วย (100% − ส่วนที่ CJ หักตามสัญญา − ส่วนกลาง)</div></div>`;
@@ -486,7 +494,7 @@
   function vPrice() {
     if (!pr) pr = prDefaults();
     const inp = (k, l) => `<label>${l}<input type="number" step="any" data-pr="${k}" value="${pr[k]}"></label>`;
-    return `<div class="card">${H('ตั้งราคาขายให้ CJ เท่าไรจึงจะดี', 'prInputs', `${esc(N.productLabel || 'สินค้าที่ร่วมโปร')} (${esc(cfg.promo.skus.join(', '))}) · ตัวเลขตั้งต้นจากข้อมูลจริง ${mLabel(month)}`)}
+    return `<div class="card">${H('สมมติฐานการกำหนดราคาขาย CJ', 'prInputs', `${esc(N.productLabel || 'สินค้าที่ร่วมโปร')} (${esc(cfg.promo.skus.join(', '))}) · ตัวเลขตั้งต้นจากข้อมูลจริง ${mLabel(month)}`)}
       <div class="form">${inp('price', 'ราคาขายให้ CJ ตอนนี้ (บาท/ถุง)')}${inp('newPrice', 'ราคาใหม่ที่ขอ CJ (บาท/ถุง)')}${inp('cost', 'ต้นทุนสินค้าถึงโกดัง (บาท/ถุง)')}${inp('logi', 'ขนส่งไปคลัง CJ และค่าลงสินค้า (บาท/ถุง)')}${inp('promo', 'ค่าโปรที่ CJ เรียกเก็บ (บาท/ถุง)')}${inp('other', 'ค่าปรับและส่วนลดอื่น (บาท/ถุง)')}${inp('tta', 'CJ หักตามสัญญา (% ของราคา)')}${inp('oh', 'ค่าใช้จ่ายส่วนกลาง (% ของราคา)')}${inp('target', 'กำไรที่ต้องการ (% ของราคา)')}</div></div>
       <div id="prOut">${prOut()}</div>`;
   }
@@ -500,9 +508,9 @@
     return `
     ${top.length ? lead('info', `${mLabel(month)} · ${skuCh ? esc(skuCh) : 'ทุกช่องทาง'}: ขายดีที่สุดคือ ${esc(top[0].name)}`, `ยอดขาย <b>${f0(top[0].revenue)} บาท</b> (${pc(tot ? top[0].revenue / tot : 0)} ของยอดขาย${skuCh ? 'ช่องทางนี้' : 'ทั้งหมด'}) จำนวน ${f0(top[0].qty)} ชิ้น กำไรขั้นต้น ${pc(top[0].gm)}${top[1] ? ` รองลงมาคือ ${esc(top[1].name)} ${f0(top[1].revenue)} บาท` : ''}`) : ''}
     <div class="row" style="margin-bottom:14px"><label class="muted">ช่องทาง ${tip('skuCh')} <select id="skuCh" style="margin-left:6px"><option value="">ทุกช่องทาง</option>${chs.map(c => `<option${c === skuCh ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label><span class="muted">${mLabel(month)} · ยอดขาย ${f0(tot)} บาท</span></div>
-    <div class="card">${H('สินค้าขายดี ' + (skuCh ? 'ของ ' + esc(skuCh) : 'ทุกช่องทาง'), 'skuCh', 'ยอดขาย · บาท')}${bars(top.map(r => ({ label: r.sku + ' ' + (N.nameTrim && r.name.indexOf(N.nameTrim) === 0 ? r.name.slice(N.nameTrim.length) : r.name).slice(0, 26), value: r.revenue })))}</div>
-    <div class="card">${H('กำไรและสต๊อกรายสินค้า', 'sku', `"พอขาย" คิดจากยอดขายเดือนนี้ทุกช่องทาง`)}
-      <div class="tw"><table><thead><tr><th>รหัส</th><th>สินค้า</th><th class="r">จำนวนขาย</th><th class="r">ยอดขาย</th><th class="r">สัดส่วน</th><th class="r">กำไรขั้นต้น</th><th class="r">%</th><th class="r">ราคาเฉลี่ย</th><th class="r">ต้นทุน/หน่วย</th><th class="r">สต๊อก</th><th class="r">พอขาย (วัน)</th></tr></thead><tbody>
+    <div class="card">${H('สินค้าที่มียอดขายสูงสุด ' + (skuCh ? 'ของ ' + esc(skuCh) : 'ทุกช่องทาง'), 'skuCh', 'ยอดขาย · บาท')}${bars(top.map(r => ({ label: r.sku + ' ' + (N.nameTrim && r.name.indexOf(N.nameTrim) === 0 ? r.name.slice(N.nameTrim.length) : r.name).slice(0, 26), value: r.revenue })))}</div>
+    <div class="card">${H('ความสามารถในการทำกำไรและสินค้าคงเหลือรายสินค้า', 'sku', `"พอขาย" คิดจากยอดขายเดือนนี้ทุกช่องทาง`)}
+      <div class="tw"><table><thead><tr><th>รหัสสินค้า</th><th>ชื่อสินค้า</th><th class="r">ปริมาณขาย</th><th class="r">ยอดขาย</th><th class="r">สัดส่วน</th><th class="r">กำไรขั้นต้น</th><th class="r">%</th><th class="r">ราคาขายเฉลี่ย</th><th class="r">ต้นทุนต่อหน่วย</th><th class="r">สินค้าคงเหลือ</th><th class="r">ระยะเวลาที่เพียงพอต่อการขาย (วัน)</th></tr></thead><tbody>
       ${rows.map(r => `<tr><td>${esc(r.sku)}</td><td>${esc(r.name)}</td><td class="r">${f0(r.qty)}</td><td class="r">${f0(r.revenue)}</td><td class="r">${pc(tot ? r.revenue / tot : 0)}</td>${!r.cost && r.qty > 0 && r.sku.charAt(0) !== '(' ? '<td class="r" colspan="2"><span class="tag warn">ไม่มีข้อมูลต้นทุน</span></td>' : `<td class="r${cls(r.gp)}">${f0(r.gp)}</td><td class="r${cls(r.gp)}">${pc(r.gm)}</td>`}<td class="r">${r.qty > 0 ? f2(r.revenue / r.qty) : ''}</td><td class="r">${!r.cost && r.qty > 0 && r.sku.charAt(0) !== '(' ? '<span class="muted">ไม่มีข้อมูล</span>' : f2(r.cost)}</td><td class="r${r.stockQty < 0 ? ' neg' : ''}">${r.stockQty == null ? '<span class="muted">ไม่มีข้อมูล</span>' : f0(r.stockQty)}</td><td class="r${!skuCh && r.days != null && r.days < 15 ? ' neg' : ''}">${skuCh || r.days == null ? '' : f0(r.days)}</td></tr>`).join('')}
       </tbody></table></div></div>`;
   }
@@ -519,7 +527,7 @@
         ${li(h.expenses, h.expenses ? 'มีไฟล์รายจ่ายอื่นของเดือนนี้' : 'เดือนนี้ไม่มีไฟล์รายจ่ายอื่น กำไรจะสูงเกินจริง')}
         ${li(h.orderExp || h.fill, h.orderExp ? 'มีไฟล์ค่าใช้จ่ายที่ผูกกับใบขาย (ค่าขนส่ง) ของเดือนนี้' : h.fill ? 'เดือนนี้ไม่มีไฟล์ค่าใช้จ่ายที่ผูกกับใบขาย ใช้ค่าขนส่งตามช่องทางจาก Report สำนักงานแทน' : 'เดือนนี้ไม่มีไฟล์ค่าใช้จ่ายที่ผูกกับใบขาย ค่าขนส่งรายบิลจึงไม่ครบ')}
         ${li(h.cost || h.costCalc, h.cost ? 'ใช้ต้นทุนถัวเฉลี่ยของงวดนี้จากตารางต้นทุนที่สำนักงานคำนวณ' : h.costCalc ? 'สำนักงานยังไม่ได้ทำตารางต้นทุนของเดือนนี้ โปรแกรมคำนวณต้นทุนถัวเฉลี่ยของงวดให้จากยอดยกมา รายการซื้อ ค่าใช้จ่ายนำเข้า และรายงานสินค้าเคลื่อนไหว (ดู Tab กระทบต้นทุน ในไฟล์ Export)' : h.costFrom ? `สำนักงานยังไม่ได้คำนวณต้นทุนของเดือนนี้ ใช้ต้นทุนถัวเฉลี่ยของ ${mLabel(h.costFrom)} แทนไปก่อน` : (h.stock ? 'ไม่มีตารางต้นทุนของสำนักงานสำหรับเดือนนี้ ใช้ต้นทุนต่อหน่วยในไฟล์สต๊อกของโปรแกรมขายแทน' : 'ไม่มีทั้งตารางต้นทุนและไฟล์สต๊อกของเดือนนี้ ใช้ต้นทุนจากเดือนที่ใกล้ที่สุด'))}
-        ${li(h.stock, h.stock ? 'มีไฟล์สต๊อกสิ้นเดือนนี้' : 'ไม่มีไฟล์สต๊อกสิ้นเดือนนี้ หน้าสินค้าใช้สต๊อกของเดือนที่ใกล้ที่สุด')}
+        ${li(h.stock, h.stock ? 'มีไฟล์สต๊อกสิ้นเดือนนี้' : 'ไม่มีไฟล์สต๊อกสิ้นเดือนนี้ หน้าผลการดำเนินงานรายสินค้าใช้สต๊อกของเดือนที่ใกล้ที่สุด')}
         ${li(!c.unmappedCh.length, c.unmappedCh.length ? 'ช่องทางที่ยังไม่ได้จับคู่ (ทุกเดือน): ' + esc(c.unmappedCh.join(', ')) : 'ทุกช่องทางขายจับคู่แล้ว')}
         ${li(!c.unmappedPrefix.length, c.unmappedPrefix.length ? 'รหัสนำหน้าค่าใช้จ่ายที่ยังไม่ได้จับคู่ (ลงส่วนกลางไว้ก่อน): ' + esc(c.unmappedPrefix.join(', ')) : 'ทุกรหัสนำหน้าค่าใช้จ่ายจับคู่แล้ว')}
         ${li(!nc.length, nc.length ? 'สินค้าที่ขายแต่ไม่มีต้นทุน: ' + esc(nc.join(', ')) : 'ทุกสินค้าที่ขายมีต้นทุนต่อหน่วย')}
@@ -615,7 +623,7 @@
     try { const own = JSON.parse(localStorage.getItem(hostKey) || 'null'); if (own) cfg = own; } catch (e) { /* ใช้ค่าจากชุดข้อมูล */ }
     try { localStorage.setItem('mr_pin', pin); } catch (e) { /* ไม่จำรหัสก็ยังใช้ได้ */ }
     files = d.files; document.body.classList.remove('locked');
-    applyPresent(); rebuild(); if (!picked || (tab === 'import' && cfg.present)) tab = 'trend'; render();
+    applyPresent(); rebuild(); if (!picked || (tab === 'import' && cfg.present)) tab = 'overview'; render();
   }
   function startHosted() {
     let saved = ''; try { saved = localStorage.getItem('mr_pin') || ''; } catch (e) { /* ไม่มีรหัสที่จำไว้ */ }
@@ -656,7 +664,7 @@
 
   $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; picked = true; render(); window.scrollTo(0, 0); } });
   $('#mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cfg.promo.mode = b.dataset.mode; saveCfg(); render(); } });
-  function applyPresent() { document.body.classList.toggle('present', !!cfg.present); $('#present').checked = !!cfg.present; if (cfg.present && tab === 'import' && model) tab = 'trend'; }
+  function applyPresent() { document.body.classList.toggle('present', !!cfg.present); $('#present').checked = !!cfg.present; if (cfg.present && tab === 'import' && model) tab = 'overview'; }
   $('#present').addEventListener('change', e => { cfg.present = e.target.checked; saveCfg(); applyPresent(); render(); });
   $('#btnExport').addEventListener('click', async () => {
     if (!model) { alert('ยังไม่มีข้อมูลให้ Export'); return; }

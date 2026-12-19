@@ -6,7 +6,10 @@
   const TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const mLabel = k => TH_M[+k.slice(5) - 1] + ' ' + (+k.slice(0, 4) + 543);
   const col = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26; } return s; };
-  const S = 'ข้อมูลขาย', X = 'ข้อมูลค่าใช้จ่าย', B = 'ข้อมูลซื้อ', RC = 'กระทบต้นทุน', SUMSHEET = 'สรุป';
+  const S = 'ฐานข้อมูลการขาย', X = 'ฐานข้อมูลค่าใช้จ่าย', B = 'ฐานข้อมูลการซื้อ', RC = 'การกระทบยอดต้นทุนสินค้า', SUMSHEET = 'สรุปผลการดำเนินงาน';
+  const XG = 'การวิเคราะห์ค่าใช้จ่าย', XI = 'รายละเอียดค่าใช้จ่าย';
+  // ลำดับชีตในไฟล์ (จากภาพรวมบริษัทไปรายละเอียด) ชีตสร้างตามลำดับที่สูตรต้องใช้ แล้วจัดเรียงใหม่ก่อนบันทึก
+  const ORDER = [SUMSHEET, 'กระแสเงินสด', XG, 'ค่าใช้จ่ายจำแนกตามหมวด', XI, 'ผลการดำเนินงานรายช่องทาง', 'การวิเคราะห์กรณีไม่มี CJ', RC, S, X, B, 'เกณฑ์การจัดประเภทข้อมูล', 'ทะเบียนไฟล์นำเข้า'];
   const NAT = { var: 'ผันแปร', fix: 'คงที่', ex: 'ไม่นับ' };
   const GROUP = { dc: 'TTA', cs: 'TTA', ns: 'TTA', promoBill: 'ค่าโปร', promoAccrual: 'ค่าโปร', promo: 'ค่าโปร', logistics: 'ขนส่ง', penalty: 'อื่น ๆ', other: 'อื่น ๆ' };
   const POOL = { all: 'ทุกช่องทาง', noCJ: 'ไม่รวม CJ' };
@@ -93,7 +96,7 @@
     ws.getColumn(1).width = 44; for (let i = 0; i < M; i++) ws.getColumn(2 + i).width = 16;
 
     /* ---------- ช่องทาง ---------- */
-    const wc = wb.addWorksheet('ช่องทาง', { views: [{ state: 'frozen', xSplit: 1, ySplit: 4 }] });
+    const wc = wb.addWorksheet('ผลการดำเนินงานรายช่องทาง', { views: [{ state: 'frozen', xSplit: 1, ySplit: 4 }] });
     title(wc, 'รายได้และกำไรแยกช่องทาง (รวมปันส่วนค่าใช้จ่ายส่วนกลาง)', `สูตรดึงจาก "${S}" และ "${X}" · ค่าโปรใช้วิธีตาม "${SUMSHEET}"!B3 · ส่วนกลางปันตามสัดส่วนรายได้ รายการที่คอลัมน์ "ปันส่วนกลาง" เป็น "ไม่รวม CJ" ปันเฉพาะช่องทางอื่น (แก้ค่าในคอลัมน์นั้นได้ สูตรจะคำนวณใหม่)`);
     const chans = [...new Set(sales.map(s => s.channel))].sort((a, b) => sales.filter(s => s.channel === b).reduce((t, s) => t + s.revenue, 0) - sales.filter(s => s.channel === a).reduce((t, s) => t + s.revenue, 0));
     months.forEach((m, i) => { wc.getCell(3, 2 + i).value = m; wc.getCell(3, 2 + i).font = { size: 8, color: { argb: MUTED } }; wc.getCell(3, 2 + i).alignment = { horizontal: 'right' }; });
@@ -127,7 +130,7 @@
     wc.getColumn(1).width = 46; for (let i = 0; i < M; i++) wc.getColumn(2 + i).width = 16;
 
     /* ---------- ค่าใช้จ่ายตามหมวด ---------- */
-    const we = wb.addWorksheet('ค่าใช้จ่ายตามหมวด', { views: [{ state: 'frozen', xSplit: 1, ySplit: 4 }] });
+    const we = wb.addWorksheet('ค่าใช้จ่ายจำแนกตามหมวด', { views: [{ state: 'frozen', xSplit: 1, ySplit: 4 }] });
     title(we, 'ค่าใช้จ่ายตามกลุ่มหลัก', `สูตรดึงจาก "${X}" คอลัมน์ กลุ่มหลัก และ หมวดย่อย · ค่าโปรใช้วิธีตาม "${SUMSHEET}"!B3 · ไม่รวมต้นทุนสินค้าที่ขาย (อยู่ใน Tab "${SUMSHEET}" และ "${RC}")`);
     months.forEach((m, i) => { we.getCell(3, 2 + i).value = m; we.getCell(3, 2 + i).font = { size: 8, color: { argb: MUTED } }; we.getCell(3, 2 + i).alignment = { horizontal: 'right' }; });
     { const h = we.getRow(4); h.getCell(1).value = 'กลุ่มหลัก / หมวดย่อย'; months.forEach((m, i) => { h.getCell(2 + i).value = mLabel(m); }); h.getCell(2 + M).value = 'รวม'; head(h, 1, 2 + M); }
@@ -144,14 +147,14 @@
     });
     { const row = we.getRow(re); row.getCell(1).value = 'รวมค่าใช้จ่ายทั้งหมด'; months.forEach((m, i) => { const c = col(2 + i); row.getCell(2 + i).value = { formula: subTotRows.map(x => `${c}${x}`).join('+') || '0' }; row.getCell(2 + i).numFmt = NUM; }); rowSum(row); total(row, 1, 2 + M); const tr = re; re++;
       const r2 = we.getRow(re); r2.getCell(1).value = '   % ต่อรายได้'; months.forEach((m, i) => { const c = col(2 + i); r2.getCell(2 + i).value = { formula: `IF('${SUMSHEET}'!${c}${rowOf.rev}=0,0,${c}${tr}/'${SUMSHEET}'!${c}${rowOf.rev})` }; r2.getCell(2 + i).numFmt = PCT; }); re++;
-      const r3 = we.getRow(re); r3.getCell(1).value = 'ผลต่างกับ Tab สรุป (ผันแปร + คงที่) ควรเป็น 0'; months.forEach((m, i) => { const c = col(2 + i); r3.getCell(2 + i).value = { formula: `ROUND(${c}${tr}-'${SUMSHEET}'!${c}${rowOf.var}-'${SUMSHEET}'!${c}${rowOf.fix},0)` }; r3.getCell(2 + i).numFmt = NUM; r3.getCell(2 + i).font = { size: 9, color: { argb: MUTED } }; }); r3.getCell(1).font = { size: 9, color: { argb: MUTED } }; re += 2; }
+      const r3 = we.getRow(re); r3.getCell(1).value = 'ผลต่างกับ Tab ' + SUMSHEET + ' (ผันแปร + คงที่) ควรเป็น 0'; months.forEach((m, i) => { const c = col(2 + i); r3.getCell(2 + i).value = { formula: `ROUND(${c}${tr}-'${SUMSHEET}'!${c}${rowOf.var}-'${SUMSHEET}'!${c}${rowOf.fix},0)` }; r3.getCell(2 + i).numFmt = NUM; r3.getCell(2 + i).font = { size: 9, color: { argb: MUTED } }; }); r3.getCell(1).font = { size: 9, color: { argb: MUTED } }; re += 2; }
     { const subs = {}; exps.filter(e => e.nat === 'ไม่นับ').forEach(e => { subs[e.sub] = (subs[e.sub] || 0) + e.amount; }); const list = Object.keys(subs).sort((a, b) => subs[b] - subs[a]);
       if (list.length) { we.getRow(re).getCell(1).value = 'รายการที่ไม่นับในกำไรขาดทุน (แสดงให้ตรวจ ไม่ได้รวมในยอดข้างบน)'; sect(we.getRow(re), 2 + M); re++;
         list.forEach(sb => { const row = we.getRow(re); row.getCell(1).value = sb; row.getCell(1).alignment = { indent: 1 }; months.forEach((m, i) => { const c = col(2 + i); row.getCell(2 + i).value = { formula: `SUMIFS(${xR('G')},${xR('A')},${c}$3,${xR('C')},"ไม่นับ",${xR('L')},$A${re})`, result: exps.filter(e => e.month === m && e.nat === 'ไม่นับ' && e.sub === sb).reduce((t, e) => t + e.amount, 0) }; row.getCell(2 + i).numFmt = NUM; }); rowSum(row); re++; }); } }
     we.getColumn(1).width = 50; for (let i = 0; i <= M; i++) we.getColumn(2 + i).width = 16;
 
     /* ---------- เงินสด ---------- */
-    const wk = wb.addWorksheet('เงินสด', { views: [{ state: 'frozen', xSplit: 1, ySplit: 4 }] });
+    const wk = wb.addWorksheet('กระแสเงินสด', { views: [{ state: 'frozen', xSplit: 1, ySplit: 4 }] });
     const C = E.cash(model, cfg), F = E.forecast(model, cfg);
     title(wk, 'เงินสดรับจ่ายรายเดือน และประมาณการ 3 เดือนข้างหน้า', `ประมาณการจากวันครบกำหนดและวันที่จ่ายในไฟล์ ไม่ใช่ยอดธนาคาร · เครดิต CJ ${cfg.cjCreditDays} วัน`);
     const known = C.rows.filter(x => x.known), allc = known.concat(F ? F.rows : []);
@@ -243,7 +246,7 @@
     head(wsB.getRow(1), 1, 10); wsB.getRow(1).height = 34; wsB.autoFilter = { from: 'A1', to: `J${nB}` };
 
     /* ---------- ตารางจับคู่ ---------- */
-    const wm = wb.addWorksheet('ตารางจับคู่');
+    const wm = wb.addWorksheet('เกณฑ์การจัดประเภทข้อมูล');
     title(wm, 'ตารางจับคู่และค่าที่ตั้งไว้', 'สิ่งที่โปรแกรมใช้แปลงไฟล์ดิบเป็นรายงาน');
     let q = 4; const tbl = (t, hdr, rows) => { wm.getCell(q, 1).value = t; sect(wm.getRow(q), Math.max(2, hdr.length)); q++; hdr.forEach((h, i) => wm.getCell(q, 1 + i).value = h); head(wm.getRow(q), 1, hdr.length); q++; rows.forEach(rw => { rw.forEach((v, i) => wm.getCell(q, 1 + i).value = v); q++; }); q++; };
     tbl('ช่องทางขาย', ['ชื่อในโปรแกรมขาย', 'ช่องทางของ Report'], Object.keys(cfg.channelMap).sort().map(k => [k, cfg.channelMap[k]]));
@@ -259,7 +262,7 @@
     wm.getColumn(1).width = 46; wm.getColumn(2).width = 34; wm.getColumn(3).width = 26; wm.getColumn(4).width = 14; wm.getColumn(5).width = 16;
 
     /* ---------- ถ้าไม่มี CJ ---------- */
-    const wn = wb.addWorksheet('ถ้าไม่มี CJ', { views: [{ state: 'frozen', xSplit: 1, ySplit: 7 }] });
+    const wn = wb.addWorksheet('การวิเคราะห์กรณีไม่มี CJ', { views: [{ state: 'frozen', xSplit: 1, ySplit: 7 }] });
     title(wn, 'กำไรขาดทุนถ้าไม่มี CJ', `ตัดยอดขาย ต้นทุน และค่าใช้จ่ายตรงของ CJ ออก ค่าใช้จ่ายส่วนกลางคงเดิม · ทุกตัวเลขเป็นสูตร · วิธีคิดค่าโปรตาม "${SUMSHEET}"!B3 · ช่องสีเหลืองแก้ได้`);
     { const input = (r, label, v, fmt) => { wn.getCell(r, 1).value = label; const c = wn.getCell(r, 2); c.value = v; c.numFmt = fmt; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF2CC' } }; c.font = { bold: true, color: { argb: 'FF0000FF' } }; };
       input(4, 'สมมติฐาน: ลดค่าใช้จ่ายส่วนกลางได้ (บาทต่อเดือน)', 0, NUM); input(5, 'สมมติฐาน: ช่องทางอื่นขายเพิ่มขึ้น (%)', 0, '0%');
@@ -288,8 +291,8 @@
     wn.getColumn(1).width = 50; for (let i = 0; i <= M; i++) wn.getColumn(2 + i).width = 16;
 
     /* ---------- เทียบค่าใช้จ่าย: สรุปกลุ่ม + รายรายการ ---------- */
-    const wg = wb.addWorksheet('สรุปกลุ่มค่าใช้จ่าย', { views: [{ state: 'frozen', xSplit: 2, ySplit: 4 }] });
-    const wi = wb.addWorksheet('เทียบค่าใช้จ่าย', { views: [{ state: 'frozen', xSplit: 4, ySplit: 4 }] });
+    const wg = wb.addWorksheet(XG, { views: [{ state: 'frozen', xSplit: 2, ySplit: 4 }] });
+    const wi = wb.addWorksheet(XI, { views: [{ state: 'frozen', xSplit: 4, ySplit: 4 }] });
     { const last = months[M - 1], Q = E.expenseMatrix(model, cfg, last), GP = E.expenseGroups(Q, last), FL = { miss: 'น่าจะขาด', ask: 'ควรถาม', low: 'ต่ำผิดปกติ', high: 'สูงผิดปกติ', 'new': 'รายการใหม่' };
       title(wi, 'เทียบค่าใช้จ่ายรายเดือน รายรายการ', `ยอดตามที่คีย์จริง ไม่รวม VAT รวมภาษีและสินทรัพย์ · สถานะตรวจของเดือน ${mLabel(last)}`);
       const h = wi.getRow(4); ['กลุ่ม', 'หมวด', 'รายการ', 'ช่องทาง'].concat(months.map(mLabel), ['สถานะ', 'เหตุผล', 'กลุ่มใหญ่', 'เรื่อง', 'ตรวจสอบรายการผิดปกติ']).forEach((v, i) => { h.getCell(1 + i).value = v; }); head(h, 1, 9 + M);
@@ -301,7 +304,7 @@
       [28, 32, 46, 16].concat(months.map(() => 14), [14, 44, 26, 36, 48]).forEach((w, i) => { wi.getColumn(1 + i).width = w; });
       title(wg, 'เทียบค่าใช้จ่ายรายเดือน แบบจัดกลุ่ม', `รวมรายการที่คีย์คนละชื่อแต่เป็นเรื่องเดียวกัน · ยอดเป็นสูตรจาก Tab "เทียบค่าใช้จ่าย" · สถานะของเดือน ${mLabel(last)}`);
       const gh = wg.getRow(4); ['กลุ่มใหญ่', 'เรื่อง'].concat(months.map(mLabel), ['ค่าปกติต่อเดือน', 'สถานะ', 'ตรวจสอบรายการผิดปกติ (ทุกเดือน)']).forEach((v, i) => { gh.getCell(1 + i).value = v; }); head(gh, 1, 5 + M);
-      const rg = c => `'เทียบค่าใช้จ่าย'!$${c}$5:$${c}$${q - 1}`, tRows = []; let z = 5;
+      const rg = c => `'${XI}'!$${c}$5:$${c}$${q - 1}`, tRows = []; let z = 5;
       GP.forEach(gp => { const gr = z++, r0 = z; gp.topics.forEach(t => { const w = wg.getRow(z); w.getCell(1).value = t.big; w.getCell(2).value = t.topic;
           months.forEach((m, i) => { const c = w.getCell(3 + i); c.value = { formula: `SUMIFS(${rg(col(5 + i))},${rg(col(7 + M))},$A${z},${rg(col(8 + M))},$B${z})`, result: t.m[m] || 0 }; c.numFmt = NUM; });
           w.getCell(3 + M).value = t.norm; w.getCell(3 + M).numFmt = NUM; w.getCell(4 + M).value = t.st; if (t.look) w.getCell(4 + M).font = { bold: true, color: { argb: 'FFB4501B' } };
@@ -312,13 +315,14 @@
       [26, 40].concat(months.map(() => 14), [15, 14, 50]).forEach((w, i) => { wg.getColumn(1 + i).width = w; }); }
 
     /* ---------- ไฟล์ที่นำเข้า ---------- */
-    const wf = wb.addWorksheet('ไฟล์ที่นำเข้า', { views: [{ state: 'frozen', ySplit: 1 }] });
+    const wf = wb.addWorksheet('ทะเบียนไฟล์นำเข้า', { views: [{ state: 'frozen', ySplit: 1 }] });
     wf.columns = [{ header: 'ไฟล์ / ชีต', width: 70 }, { header: 'ระบบอ่านเป็น', width: 34 }, { header: 'สถานะ', width: 14 }, { header: 'รายละเอียด', width: 70 }];
     files.forEach(f => wf.addRow([f.name, f.label, f.dup ? 'ซ้ำ ไม่นับ' : f.used ? 'ใช้คำนวณ' : 'ยังไม่ใช้', f.dup ? f.dupNote : (f.info || '') + (f.dupNote ? ' · ' + f.dupNote : '')]));
     head(wf.getRow(1), 1, 4);
 
     wb.eachSheet(style);
     [ws, wc, we, wk, wr, wm, wn, wg, wi].forEach(w => { w.getCell('A1').font = { bold: true, size: 14, color: { argb: TEAL }, name: 'Leelawadee UI' }; });
+    wb.worksheets.forEach(w => { const i = ORDER.indexOf(w.name); w.orderNo = i < 0 ? ORDER.length + w.id : i + 1; });
     return wb.xlsx.writeBuffer();
   }
 

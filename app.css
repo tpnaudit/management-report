@@ -177,3 +177,8 @@ table.exp td.gap{background:var(--risk-tint);color:var(--risk);font-weight:600}
 button.xo{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .xt{max-height:75vh;overflow:auto}
 table.exp thead th{position:sticky;top:0;z-index:2}
+.fg{display:inline-block;border-radius:4px;padding:1px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.fg.r,table.exp td.fr{background:#f8d7cf;color:#8f2d12}
+.fg.y,table.exp td.fy{background:#fff2cc;color:#6b4e00}
+.fg.b{background:#dcebf7;color:#1f4e79}
+.fgs{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 12px;font-size:13px}
