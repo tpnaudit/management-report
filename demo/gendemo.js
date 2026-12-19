@@ -189,7 +189,7 @@ console.log('checks', JSON.stringify({ ch: model.checks.unmappedCh, pre: model.c
 const swap = s => s.replace(/CJ/g, KA);
 fs.mkdirSync(path.join(OUT, 'lib'), { recursive: true });
 ['xlsx.full.min.js', 'exceljs.min.js', 'exceljs.LICENSE.txt'].forEach(f => { const s = path.join(APP, 'lib', f); if (fs.existsSync(s)) fs.copyFileSync(s, path.join(OUT, 'lib', f)); });
-['importer.js', 'engine.js', 'tips.js', 'export.js'].forEach(f => fs.writeFileSync(path.join(OUT, f), swap(fs.readFileSync(path.join(APP, f), 'utf8'))));
+['importer.js', 'engine.js', 'models.js', 'tips.js', 'export.js'].forEach(f => fs.writeFileSync(path.join(OUT, f), swap(fs.readFileSync(path.join(APP, f), 'utf8'))));
 fs.copyFileSync(path.join(APP, 'app.css'), path.join(OUT, 'app.css'));
 fs.appendFileSync(path.join(OUT, 'app.css'), '\n/* เดโม่ */\n.demo-badge{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:999px;background:#fff3d6;color:#8a5a00;font-size:12px;font-weight:600;vertical-align:middle}\n');
 let app = swap(fs.readFileSync(path.join(APP, 'app.js'), 'utf8'));
